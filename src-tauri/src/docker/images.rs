@@ -1,9 +1,11 @@
 use std::collections::HashMap;
 
 use bollard::auth::DockerCredentials;
+use bollard::container::ListContainersOptions;
 use bollard::image::{
     CreateImageOptions, ImportImageOptions, ListImagesOptions, RemoveImageOptions, TagImageOptions,
 };
+use bollard::models::ContainerSummary;
 use futures::StreamExt;
 use tauri::ipc::Channel;
 use tauri::Manager;
@@ -96,24 +98,59 @@ async fn resolve_pull_credentials(
     })
 }
 
+/// 汇总容器列表中的镜像引用：镜像 ID → 引用它的容器名列表。
+/// 以容器的 ImageID（创建时所在镜像的规范化 ID）为键，与镜像列表的 Id 精确匹配；
+/// 容器列表接口自带 image_id，无需逐个 inspect
+fn collect_image_users(list: &[ContainerSummary]) -> HashMap<String, Vec<String>> {
+    let mut users: HashMap<String, Vec<String>> = HashMap::new();
+    for c in list {
+        let Some(image_id) = &c.image_id else {
+            continue;
+        };
+        let name = c
+            .names
+            .as_ref()
+            .and_then(|v| v.first())
+            .map(|n| n.trim_start_matches('/').to_string())
+            .unwrap_or_default();
+        users.entry(image_id.clone()).or_default().push(name);
+    }
+    users
+}
+
 #[tauri::command]
 pub async fn list_images() -> CmdResult<Vec<ImageDto>> {
     let d = docker().await?;
-    let list = d
-        .list_images(Some(ListImagesOptions::<String> {
+    // 镜像与容器并行拉取；引用数来自容器列表的 ImageID 分组（一次往返，语义同 daemon 自身计数）
+    let (images, containers) = tokio::join!(
+        d.list_images(Some(ListImagesOptions::<String> {
             all: false,
             digests: false,
             filters: HashMap::new(),
-        }))
-        .await
+        })),
+        d.list_containers(Some(ListContainersOptions::<String> {
+            all: true,
+            ..Default::default()
+        })),
+    );
+    let list = images
         .map_err(|e| crate::i18n::tr("err.list_images_failed", &[("err", &e.to_string())]))?;
+    let containers = containers
+        .map_err(|e| crate::i18n::tr("err.list_containers_generic", &[("err", &e.to_string())]))?;
+    let users = collect_image_users(&containers);
     Ok(list
         .into_iter()
-        .map(|i| ImageDto {
-            id: i.id,
-            tags: i.repo_tags,
-            size: i.size,
-            created: i.created,
+        .map(|i| {
+            let used_by = users.get(&i.id).cloned().unwrap_or_default();
+            let container_count = used_by.len() as u64;
+            ImageDto {
+                id: i.id,
+                tags: i.repo_tags,
+                size: i.size,
+                created: i.created,
+                container_count,
+                used_by,
+            }
         })
         .collect())
 }
@@ -579,6 +616,40 @@ pub async fn untag_image(reference: String) -> CmdResult<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn collect_image_users_groups_by_image_id() {
+        let mk = |image_id: Option<&str>, name: Option<&str>| ContainerSummary {
+            image_id: image_id.map(String::from),
+            names: name.map(|n| vec![n.to_string()]),
+            ..Default::default()
+        };
+        let list = vec![
+            mk(Some("sha256:aaa"), Some("/web-1")),
+            mk(Some("sha256:aaa"), Some("/web-2")),
+            mk(Some("sha256:bbb"), Some("/db-1")),
+            // 无 image_id 的容器（极端情况）不进任何分组
+            mk(None, Some("/ghost")),
+            // 无名字容器按空名占位，计数不丢失
+            mk(Some("sha256:bbb"), None),
+        ];
+        let users = collect_image_users(&list);
+        assert_eq!(
+            users.get("sha256:aaa").unwrap(),
+            &vec!["web-1".to_string(), "web-2".to_string()]
+        );
+        // 名字去掉 docker 返回的前导斜杠
+        assert_eq!(
+            users.get("sha256:bbb").unwrap(),
+            &vec!["db-1".to_string(), "".to_string()]
+        );
+        assert_eq!(users.len(), 2);
+    }
+
+    #[test]
+    fn collect_image_users_empty_list_returns_empty_map() {
+        assert!(collect_image_users(&[]).is_empty());
+    }
 
     #[test]
     fn reference_split_repo_and_tag() {

@@ -674,7 +674,14 @@ volumes:
           return Promise.resolve();
         }
         case "list_images":
-          return delayed(images);
+          // 引用数即时按容器 image 引用与镜像 tags 的交集计算，
+          // create_container / remove 之后计数与列表保持一致
+          return delayed(images.map((img) => {
+            const usedBy = containers
+              .filter((c) => img.tags.includes(c.image) || c.image === img.id)
+              .map((c) => c.name);
+            return { ...img, container_count: usedBy.length, used_by: usedBy };
+          }));
         case "container_action":
           // 容器启停等动作在 mock 中不翻转状态，仅确认成功
           return Promise.resolve();

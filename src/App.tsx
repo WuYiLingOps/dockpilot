@@ -185,6 +185,8 @@ export default function App() {
           void qc.invalidateQueries({ queryKey: ["containers"] });
           void qc.invalidateQueries({ queryKey: ["dockerInfo"] });
           void qc.invalidateQueries({ queryKey: ["composeProjects"] });
+          // 容器增删会改变镜像的引用数，镜像列表随之失效
+          void qc.invalidateQueries({ queryKey: ["images"] });
         }
         if (ev.kind === "image") {
           void qc.invalidateQueries({ queryKey: ["images"] });
@@ -247,7 +249,14 @@ export default function App() {
             onSearch={setSearch}
           />
         ) : page === "images" ? (
-          <Images search={search} onSearch={setSearch} />
+          <Images
+            search={search}
+            onSearch={setSearch}
+            onOpenContainer={(id) => {
+              setSelectedId(id);
+              setPage("containers");
+            }}
+          />
         ) : page === "compose" && selectedProject ? (
           <ComposeDetail
             project={selectedProject}

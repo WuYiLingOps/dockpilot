@@ -80,6 +80,10 @@ export interface ImageDto {
   tags: string[];
   size: number;
   created: number;
+  /** 引用该镜像的容器数（含已停止容器） */
+  container_count: number;
+  /** 引用该镜像的容器名列表 */
+  used_by: string[];
 }
 
 export interface DockerInfoDto {

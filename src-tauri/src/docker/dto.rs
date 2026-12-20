@@ -324,6 +324,10 @@ pub struct ImageDto {
     pub tags: Vec<String>,
     pub size: i64,
     pub created: i64,
+    /// 引用该镜像的容器数（含已停止容器；按容器 ImageID == 镜像 ID 统计）
+    pub container_count: u64,
+    /// 引用该镜像的容器名列表（悬停提示展示）
+    pub used_by: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]

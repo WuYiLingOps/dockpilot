@@ -28,6 +28,7 @@ import { CreateContainerModal } from "../../components/containers/CreateContaine
 import { BatchPushModal } from "../../components/images/BatchPushModal";
 import {
   Button,
+  Badge,
   CheckDot,
   Checkbox,
   EmptyState,
@@ -39,6 +40,7 @@ import {
   SearchInput,
   Select,
   Spinner,
+  StateBadge,
 } from "../../components/ui";
 import { defaultExportName } from "./shared";
 import { TagModal } from "./TagModal";
@@ -47,14 +49,17 @@ import { TagsModal } from "./TagsModal";
 import { PullModal } from "./PullModal";
 
 const GRID =
-  "grid grid-cols-[36px_minmax(200px,1.8fr)_130px_110px_110px_96px] items-center gap-x-3";
+  "grid grid-cols-[36px_minmax(180px,1.6fr)_120px_100px_100px_100px_84px] items-center gap-x-3";
 
 export function Images({
   search,
   onSearch,
+  onOpenContainer,
 }: {
   search: string;
   onSearch: (v: string) => void;
+  /** 点击「N 个容器」徽标查看引用容器；onOpenContainer 缺省（预览环境）时仅展示列表 */
+  onOpenContainer?: (id: string) => void;
 }) {
   const qc = useQueryClient();
   const t = useT();
@@ -79,6 +84,22 @@ export function Images({
   const [pushTarget, setPushTarget] = useState<ImageDto | null>(null);
   const [pushList, setPushList] = useState<ImageDto[]>([]);
   const [batchPushOpen, setBatchPushOpen] = useState(false);
+
+  // ---- 引用容器查看：点击「N 个容器」徽标弹窗展示名称与状态 ----
+  const [refsView, setRefsView] = useState<ImageDto | null>(null);
+  // 容器列表用于把 used_by 名称联到容器实体（状态徽标、点击跳详情）；
+  // 与容器页/侧栏共享 ["containers"] 缓存，事件失效后自动跟随刷新
+  const containersQuery = useQuery({
+    queryKey: ["containers"],
+    queryFn: () => api.listContainers(true),
+    enabled: refsView !== null,
+  });
+  const referencedContainers = useMemo(() => {
+    const all = containersQuery.data;
+    if (!all || !refsView) return [];
+    const wanted = new Set(refsView.used_by);
+    return all.filter((c) => wanted.has(c.name));
+  }, [containersQuery.data, refsView]);
 
   // ---- 导出（save）与导入（load）的运行态 ----
   const [exportState, setExportState] = useState<{
@@ -374,6 +395,7 @@ export function Images({
                 <div>{t("img.thTags")}</div>
                 <div>{t("img.thId")}</div>
                 <div>{t("img.thSize")}</div>
+                <div>{t("img.thContainers")}</div>
                 <div>{t("containers.thCreated")}</div>
                 <div />
               </div>
@@ -416,6 +438,27 @@ export function Images({
                     <div className="font-mono text-[12px] text-fg3">{shortId(img.id)}</div>
                     <div className="font-mono text-[12px] text-fg2">
                       {formatBytes(img.size)}
+                    </div>
+                    <div>
+                      {img.container_count > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => setRefsView(img)}
+                          title={t("img.viewRefs", {
+                            n: img.container_count,
+                            names: img.used_by.join("、"),
+                          })}
+                          className="transition-opacity hover:opacity-80"
+                        >
+                          <Badge tone="accent">
+                            <span className="tabular-nums">
+                              {t("st.nContainers", { n: img.container_count })}
+                            </span>
+                          </Badge>
+                        </button>
+                      ) : (
+                        <Badge tone="neutral">{t("st.unused")}</Badge>
+                      )}
                     </div>
                     <div className="text-[12px] text-fg3">{timeAgo(img.created)}</div>
                     <div className="flex items-center justify-end opacity-0 transition-opacity duration-150 group-hover:opacity-100">
@@ -705,6 +748,56 @@ export function Images({
         <TagModal img={tagTarget} onClose={() => setTagTarget(null)} />
       )}
       {tagsView && <TagsModal img={tagsView} onClose={() => setTagsView(null)} />}
+      {refsView && (
+        <Modal
+          open
+          title={t("img.refsTitle", {
+            name: refsView.tags[0] || shortId(refsView.id),
+          })}
+          onClose={() => setRefsView(null)}
+          footer={
+            <Button variant="outline" onClick={() => setRefsView(null)}>
+              {t("common.close")}
+            </Button>
+          }
+        >
+          {containersQuery.isLoading ? (
+            <div className="flex justify-center py-4">
+              <Spinner className="h-5 w-5" />
+            </div>
+          ) : referencedContainers.length === 0 ? (
+            <p className="py-2 text-[12px] text-fg3">{t("img.refsEmpty")}</p>
+          ) : (
+            <div className="space-y-1">
+              {referencedContainers.map((c) => {
+                const clickable = !!onOpenContainer;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    disabled={!clickable}
+                    onClick={() => {
+                      setRefsView(null);
+                      onOpenContainer?.(c.id);
+                    }}
+                    title={
+                      clickable ? t("img.refsOpenDetail") : undefined
+                    }
+                    className={`flex w-full items-center justify-between gap-3 rounded-btn bg-panel2 px-2.5 py-1.5 text-left font-mono text-[12px] text-fg2 ${
+                      clickable ? "transition-colors hover:bg-hover" : "cursor-default"
+                    }`}
+                  >
+                    <span className="truncate" title={c.name}>
+                      {c.name}
+                    </span>
+                    <StateBadge state={c.state} />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </Modal>
+      )}
       {pushTarget && (
         <PushModal img={pushTarget} onClose={() => setPushTarget(null)} />
       )}
