@@ -19,6 +19,7 @@ import {
   formatBytes,
   imageGroup,
   imageGroupLabel,
+  imageShortRef,
   isCompressedArchive,
   shortId,
   timeAgo,
@@ -751,9 +752,7 @@ export function Images({
       {refsView && (
         <Modal
           open
-          title={t("img.refsTitle", {
-            name: refsView.tags[0] || shortId(refsView.id),
-          })}
+          title={t("img.refsTitle")}
           onClose={() => setRefsView(null)}
           footer={
             <Button variant="outline" onClick={() => setRefsView(null)}>
@@ -761,6 +760,17 @@ export function Images({
             </Button>
           }
         >
+          {/* 镜像标识独立成行：显示短引用（去 registry/命名空间前缀），完整名悬停可见；
+              避免全名塞进标题被挤成多行 */}
+          <p className="mb-3 flex items-center gap-1.5 text-[12px] text-fg3">
+            <span>{t("img.refsImageLabel")}</span>
+            <span
+              className="min-w-0 truncate font-mono text-fg2"
+              title={refsView.tags[0] || refsView.id}
+            >
+              {imageShortRef(refsView.tags[0] || "") || shortId(refsView.id)}
+            </span>
+          </p>
           {containersQuery.isLoading ? (
             <div className="flex justify-center py-4">
               <Spinner className="h-5 w-5" />
