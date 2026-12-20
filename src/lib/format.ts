@@ -106,3 +106,12 @@ export function isCompressedArchive(path: string): boolean {
   const ext = path.slice(path.lastIndexOf(".")).toLowerCase();
   return [".gz", ".tgz", ".bz2", ".xz", ".zst", ".zstd"].includes(ext);
 }
+
+/**
+ * 容器是否属于「运行中」一侧：running/restarting/paused。
+ * 口径与后端 sort_containers 的 rank 0+1 分组一致（src-tauri containers.rs），
+ * 其余状态（exited/created/dead/removing）归「未运行」。
+ */
+export function isRunningLike(state: string): boolean {
+  return ["running", "restarting", "paused"].includes(state);
+}

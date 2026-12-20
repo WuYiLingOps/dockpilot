@@ -8,6 +8,7 @@ import {
   imageGroupLabel,
   imageShortRef,
   isCompressedArchive,
+  isRunningLike,
   rfc3339ToUnix,
   shortId,
   timeAgo,
@@ -149,6 +150,26 @@ describe("isCompressedArchive", () => {
   it("扩展名大小写不敏感", () => {
     expect(isCompressedArchive("REDIS.TAR.GZ")).toBe(true);
     expect(isCompressedArchive("REDIS.TAR")).toBe(false);
+  });
+});
+
+describe("isRunningLike", () => {
+  it("运行中一侧：running/restarting/paused 返回 true", () => {
+    expect(isRunningLike("running")).toBe(true);
+    expect(isRunningLike("restarting")).toBe(true);
+    expect(isRunningLike("paused")).toBe(true);
+  });
+
+  it("未运行一侧：exited/created/dead/removing 返回 false", () => {
+    expect(isRunningLike("exited")).toBe(false);
+    expect(isRunningLike("created")).toBe(false);
+    expect(isRunningLike("dead")).toBe(false);
+    expect(isRunningLike("removing")).toBe(false);
+  });
+
+  it("空串与未知状态返回 false（归未运行）", () => {
+    expect(isRunningLike("")).toBe(false);
+    expect(isRunningLike("weird-state")).toBe(false);
   });
 });
 

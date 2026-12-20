@@ -12,6 +12,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { api } from "../lib/api";
+import { isRunningLike } from "../lib/format";
 import { useSettings } from "../lib/settings";
 import type { ContainerDto, ContainerSpec } from "../types/docker";
 import { actionPendingText, useContainerActions } from "../hooks/useContainerActions";
@@ -29,6 +30,7 @@ import {
   PortChips,
   RefreshIcon,
   SearchInput,
+  SegmentedControl,
   Spinner,
   StatusDot,
   statusText,
@@ -53,6 +55,8 @@ export function Containers({
   const [pendingDelete, setPendingDelete] = useState<ContainerDto | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [cloneSpec, setCloneSpec] = useState<ContainerSpec | null>(null);
+  // 状态筛选：运行中 / 未运行 / 全部（默认）；会话级，切页重置（与镜像页来源筛选一致）
+  const [stateFilter, setStateFilter] = useState<"all" | "running" | "stopped">("all");
   const { action } = useContainerActions();
   const { data: settings } = useSettings();
 
@@ -101,19 +105,34 @@ export function Containers({
   };
 
   const list = query.data ?? [];
+  // 计数基于未过滤全集（与镜像页来源筛选的「全部（n）」口径一致），
+  // 切到某个筛选键后数量仍反映全部容器分布
+  const runningCount = list.filter((c) => isRunningLike(c.state)).length;
+  const stoppedCount = list.length - runningCount;
   const keyword = search.trim().toLowerCase();
-  const filtered = keyword
-    ? list.filter(
-        (c) =>
-          c.name.toLowerCase().includes(keyword) ||
-          c.image.toLowerCase().includes(keyword) ||
-          c.id.toLowerCase().includes(keyword),
-      )
-    : list;
+  const filtered = list.filter((c) => {
+    if (stateFilter === "running" && !isRunningLike(c.state)) return false;
+    if (stateFilter === "stopped" && isRunningLike(c.state)) return false;
+    if (!keyword) return true;
+    return (
+      c.name.toLowerCase().includes(keyword) ||
+      c.image.toLowerCase().includes(keyword) ||
+      c.id.toLowerCase().includes(keyword)
+    );
+  });
 
   return (
     <>
       <PageHeader title={t("nav.containers")} desc={t("containers.pageDesc", { n: list.length })}>
+        <SegmentedControl
+          options={[
+            { key: "running", label: t("containers.filterRunning", { n: runningCount }) },
+            { key: "stopped", label: t("containers.filterStopped", { n: stoppedCount }) },
+            { key: "all", label: t("containers.filterAll", { n: list.length }) },
+          ]}
+          value={stateFilter}
+          onChange={setStateFilter}
+        />
         <SearchInput value={search} onChange={onSearch} className="w-44" />
         <Button
           variant="primary"
@@ -143,11 +162,22 @@ export function Containers({
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<Boxes size={40} strokeWidth={1.5} />}
-          title={keyword ? t("containers.emptySearch") : t("containers.empty")}
+          title={
+            // 三种空态：关键字无匹配 / 筛选下无容器 / 真的没有容器
+            keyword
+              ? t("containers.emptySearch")
+              : stateFilter === "running"
+                ? t("containers.emptyFilteredRunning")
+                : stateFilter === "stopped"
+                  ? t("containers.emptyFilteredStopped")
+                  : t("containers.empty")
+          }
           desc={
             keyword
               ? t("inspect.noMatchHint")
-              : t("containers.emptyHint")
+              : stateFilter === "all"
+                ? t("containers.emptyHint")
+                : undefined
           }
         />
       ) : (
