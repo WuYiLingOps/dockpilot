@@ -13,7 +13,6 @@ import {
   Modal,
   PageHeader,
   RefreshIcon,
-  SearchInput,
   SegmentedControl,
   Spinner,
 } from "../../components/ui";
@@ -36,14 +35,10 @@ const TABS: { key: StorageTab; labelKey: "st.tabVolumes" | "st.tabNetworks" | "s
 export function Storage({
   tab,
   onTab,
-  search,
-  onSearch,
   onOpenCleanup,
 }: {
   tab: StorageTab;
   onTab: (t: StorageTab) => void;
-  search: string;
-  onSearch: (v: string) => void;
   onOpenCleanup: () => void;
 }) {
   const qc = useQueryClient();
@@ -123,7 +118,6 @@ export function Storage({
   return (
     <>
       <PageHeader title={t("nav.storage")} desc={desc}>
-        {tab !== "usage" && <SearchInput value={search} onChange={onSearch} className="w-44" />}
         {/* 三个 Tab 的主操作按钮统一固定宽度：切换时按钮槽位不动，仅文案变化 */}
         {tab === "volumes" && (
           <Button
@@ -182,7 +176,6 @@ export function Storage({
           ) : (
             <VolumeList
               vols={vols}
-              search={search}
               onOpen={setDetailVol}
               onDelete={setPendingDeleteVol}
             />
@@ -204,7 +197,6 @@ export function Storage({
           ) : (
             <NetworkList
               nets={nets}
-              search={search}
               onOpen={setDetailNet}
               onDelete={setPendingDeleteNet}
             />

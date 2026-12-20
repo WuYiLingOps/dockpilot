@@ -9,31 +9,20 @@ const VOLUME_GRID =
 
 export function VolumeList({
   vols,
-  search,
   onOpen,
   onDelete,
 }: {
   vols: VolumeDto[];
-  search: string;
   onOpen: (name: string) => void;
   onDelete: (v: VolumeDto) => void;
 }) {
   const t = useT();
-  const keyword = search.trim().toLowerCase();
-  const filtered = keyword
-    ? vols.filter(
-        (v) =>
-          v.name.toLowerCase().includes(keyword) ||
-          v.driver.toLowerCase().includes(keyword) ||
-          v.used_by.some((c) => c.toLowerCase().includes(keyword)),
-      )
-    : vols;
 
-  return filtered.length === 0 ? (
+  return vols.length === 0 ? (
     <EmptyState
       icon={<Database size={40} strokeWidth={1.5} />}
-      title={keyword ? t("st.volEmptySearch") : t("st.volEmpty")}
-      desc={keyword ? t("inspect.noMatchHint") : t("st.volEmptyHint")}
+      title={t("st.volEmpty")}
+      desc={t("st.volEmptyHint")}
     />
   ) : (
     <div className="flex-1 overflow-auto p-4 pt-2">
@@ -49,7 +38,7 @@ export function VolumeList({
           <div>{t("st.mountpoint")}</div>
           <div />
         </div>
-        {filtered.map((v) => (
+        {vols.map((v) => (
           <div
             key={v.name}
             onClick={() => onOpen(v.name)}

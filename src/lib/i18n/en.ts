@@ -804,7 +804,6 @@ export const en: Record<MsgKey, string> = {
   "st.deleteNetworkConfirmAfter": "?",
   "st.networkInUse":
     "This network still has {n} container(s) attached; disconnect them before deleting.",
-  "st.volEmptySearch": "No matching volumes",
   "st.volEmpty": "No volumes yet",
   "st.volEmptyHint":
     "Volumes created here or by containers mounting them will show up here",
@@ -813,7 +812,6 @@ export const en: Record<MsgKey, string> = {
   "st.mountpoint": "Mountpoint",
   "st.nContainers": "{n} containers",
   "st.unused": "Unused",
-  "st.netEmptySearch": "No matching networks",
   "st.netEmpty": "No networks yet",
   "st.netEmptyHint":
     "Networks created here or used by containers will show up here",

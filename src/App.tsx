@@ -269,8 +269,6 @@ export default function App() {
           <Storage
             tab={storageTab}
             onTab={setStorageTab}
-            search={search}
-            onSearch={setSearch}
             onOpenCleanup={() => setPage("cleanup")}
           />
         ) : page === "cleanup" ? (

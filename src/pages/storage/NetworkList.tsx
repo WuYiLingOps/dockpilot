@@ -9,31 +9,20 @@ const NETWORK_GRID =
 
 export function NetworkList({
   nets,
-  search,
   onOpen,
   onDelete,
 }: {
   nets: NetworkDto[];
-  search: string;
   onOpen: (name: string) => void;
   onDelete: (n: NetworkDto) => void;
 }) {
   const t = useT();
-  const keyword = search.trim().toLowerCase();
-  const filtered = keyword
-    ? nets.filter(
-        (n) =>
-          n.name.toLowerCase().includes(keyword) ||
-          n.driver.toLowerCase().includes(keyword) ||
-          (n.subnet ?? "").includes(keyword),
-      )
-    : nets;
 
-  return filtered.length === 0 ? (
+  return nets.length === 0 ? (
     <EmptyState
       icon={<Network size={40} strokeWidth={1.5} />}
-      title={t("st.netEmptySearch")}
-      desc={t("inspect.noMatchHint")}
+      title={t("st.netEmpty")}
+      desc={t("st.netEmptyHint")}
     />
   ) : (
     <div className="flex-1 overflow-auto p-4 pt-2">
@@ -49,7 +38,7 @@ export function NetworkList({
           <div>{t("st.thLabels")}</div>
           <div />
         </div>
-        {filtered.map((n) => (
+        {nets.map((n) => (
           <div
             key={n.id || n.name}
             onClick={() => onOpen(n.name)}
