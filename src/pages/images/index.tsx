@@ -328,37 +328,46 @@ export function Images({
   return (
     <>
       <PageHeader title={t("nav.images")} desc={t("img.pageDesc", { n: list.length })}>
-        <SearchInput value={search} onChange={onSearch} className="w-44" />
-        <Select
-          value={groupFilter}
-          onChange={(e) => setGroupFilter(e.target.value)}
-          className="w-52"
-          title={t("img.groupFilterTitle")}
-        >
-          <option value="">
-            {t("img.allSources", { n: list.length })}
-          </option>
-          {groups.map(([g, count]) => (
-            <option key={g} value={g}>
-              {imageGroupLabel(g)}（{count}）
+        {/* 查询组（搜索 + 来源筛选）与操作组（导入 / 拉取 / 刷新）各自成块：组内 flex-nowrap
+            永不拆散，flex-wrap 只在组边界断行，小窗口下刷新按钮不会被孤立到单独一行；
+            搜索框允许收缩（min-w-0），宽度不足时缩短自身而非把组内控件挤成多行 */}
+        <div className="flex max-w-full flex-nowrap items-center gap-2">
+          <div className="min-w-0 flex-1 md:flex-none">
+            <SearchInput value={search} onChange={onSearch} className="w-full md:w-44" />
+          </div>
+          <Select
+            value={groupFilter}
+            onChange={(e) => setGroupFilter(e.target.value)}
+            className="w-52"
+            title={t("img.groupFilterTitle")}
+          >
+            <option value="">
+              {t("img.allSources", { n: list.length })}
             </option>
-          ))}
-        </Select>
-        <Button variant="outline" onClick={() => void startImport()}>
-          <FileUp size={15} />
-          {t("img.importImage")}
-        </Button>
-        <Button variant="primary" onClick={() => setPullOpen(true)}>
-          <Download size={15} />
-          {t("img.pullImage")}
-        </Button>
-        <IconButton
-          title={t("common.refresh")}
-          onClick={() => void query.refetch()}
-          className="h-8 w-8"
-        >
-          <RefreshIcon spinning={query.isFetching} size={15} />
-        </IconButton>
+            {groups.map(([g, count]) => (
+              <option key={g} value={g}>
+                {imageGroupLabel(g)}（{count}）
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => void startImport()}>
+            <FileUp size={15} />
+            {t("img.importImage")}
+          </Button>
+          <Button variant="primary" onClick={() => setPullOpen(true)}>
+            <Download size={15} />
+            {t("img.pullImage")}
+          </Button>
+          <IconButton
+            title={t("common.refresh")}
+            onClick={() => void query.refetch()}
+            className="h-8 w-8"
+          >
+            <RefreshIcon spinning={query.isFetching} size={15} />
+          </IconButton>
+        </div>
       </PageHeader>
 
       {query.isLoading ? (

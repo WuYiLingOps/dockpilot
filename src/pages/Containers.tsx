@@ -124,33 +124,42 @@ export function Containers({
   return (
     <>
       <PageHeader title={t("nav.containers")} desc={t("containers.pageDesc", { n: list.length })}>
-        <SegmentedControl
-          options={[
-            { key: "running", label: t("containers.filterRunning", { n: runningCount }) },
-            { key: "stopped", label: t("containers.filterStopped", { n: stoppedCount }) },
-            { key: "all", label: t("containers.filterAll", { n: list.length }) },
-          ]}
-          value={stateFilter}
-          onChange={setStateFilter}
-        />
-        <SearchInput value={search} onChange={onSearch} className="w-44" />
-        <Button
-          variant="primary"
-          onClick={() => {
-            setCloneSpec(null);
-            setCreateOpen(true);
-          }}
-        >
-          <Plus size={15} />
-          {t("containers.create")}
-        </Button>
-        <IconButton
-          title={t("common.refresh")}
-          onClick={() => void query.refetch()}
-          className="h-8 w-8"
-        >
-          <RefreshIcon spinning={query.isFetching} size={15} />
-        </IconButton>
+        {/* 查询组（筛选 + 搜索）与操作组（创建 + 刷新）各自成块：组内 flex-nowrap 永不拆散，
+            flex-wrap 只在组边界断行，小窗口下刷新按钮不会被孤立到单独一行；
+            搜索框允许收缩（min-w-0），宽度不足时缩短自身而非把组内控件挤成多行 */}
+        <div className="flex max-w-full flex-nowrap items-center gap-2">
+          <SegmentedControl
+            options={[
+              { key: "running", label: t("containers.filterRunning", { n: runningCount }) },
+              { key: "stopped", label: t("containers.filterStopped", { n: stoppedCount }) },
+              { key: "all", label: t("containers.filterAll", { n: list.length }) },
+            ]}
+            value={stateFilter}
+            onChange={setStateFilter}
+          />
+          <div className="min-w-0 flex-1 md:flex-none">
+            <SearchInput value={search} onChange={onSearch} className="w-full md:w-44" />
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="primary"
+            onClick={() => {
+              setCloneSpec(null);
+              setCreateOpen(true);
+            }}
+          >
+            <Plus size={15} />
+            {t("containers.create")}
+          </Button>
+          <IconButton
+            title={t("common.refresh")}
+            onClick={() => void query.refetch()}
+            className="h-8 w-8"
+          >
+            <RefreshIcon spinning={query.isFetching} size={15} />
+          </IconButton>
+        </div>
       </PageHeader>
 
       {query.isLoading ? (
