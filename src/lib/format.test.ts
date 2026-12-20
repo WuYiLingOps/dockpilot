@@ -7,6 +7,7 @@ import {
   imageGroup,
   imageGroupLabel,
   imageShortRef,
+  isCompressedArchive,
   rfc3339ToUnix,
   shortId,
   timeAgo,
@@ -124,6 +125,30 @@ describe("imageGroup / imageGroupLabel / imageShortRef", () => {
       "redis:7-alpine",
     );
     expect(imageShortRef("nginx:1.27-alpine")).toBe("nginx:1.27-alpine");
+  });
+});
+
+describe("isCompressedArchive", () => {
+  it("压缩归档扩展名返回 true（双段/单段写法均识别）", () => {
+    expect(isCompressedArchive("redis.tar.gz")).toBe(true);
+    expect(isCompressedArchive("redis.tgz")).toBe(true);
+    expect(isCompressedArchive("redis.tar.bz2")).toBe(true);
+    expect(isCompressedArchive("redis.tar.xz")).toBe(true);
+    expect(isCompressedArchive("redis.tar.zst")).toBe(true);
+    // 双段扩展名 lastIndexOf(".") 取到的是末段 .zst/.bz2，仍命中压缩列表
+    expect(isCompressedArchive("redis.tar.zstd")).toBe(true);
+  });
+
+  it("未压缩 tar 与其他文件返回 false", () => {
+    expect(isCompressedArchive("redis.tar")).toBe(false);
+    expect(isCompressedArchive("image.zip")).toBe(false);
+    expect(isCompressedArchive("noext")).toBe(false);
+    expect(isCompressedArchive("")).toBe(false);
+  });
+
+  it("扩展名大小写不敏感", () => {
+    expect(isCompressedArchive("REDIS.TAR.GZ")).toBe(true);
+    expect(isCompressedArchive("REDIS.TAR")).toBe(false);
   });
 });
 

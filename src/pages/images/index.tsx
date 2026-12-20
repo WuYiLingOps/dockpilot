@@ -19,6 +19,7 @@ import {
   formatBytes,
   imageGroup,
   imageGroupLabel,
+  isCompressedArchive,
   shortId,
   timeAgo,
 } from "../../lib/format";
@@ -252,14 +253,14 @@ export function Images({
     setExportState(null);
   };
 
-  /** 导入（docker load）：选 tar 后开始上传，进度流式展示 */
+  /** 导入（docker load）：选 tar / 压缩归档后开始上传，daemon 自动解压，进度流式展示 */
   const startImport = async () => {
     if (importPath) return;
     let file: string | string[] | null;
     try {
       file = await open({
         multiple: false,
-        filters: [{ name: t("img.tarFilter"), extensions: ["tar"] }],
+        filters: [{ name: t("img.archiveFilter"), extensions: ["tar", "gz", "tgz", "bz2", "xz", "zst"] }],
       });
     } catch {
       return; // 非桌面环境（浏览器 mock）无文件对话框
@@ -685,7 +686,11 @@ export function Images({
           className="mt-3 h-44 overflow-auto rounded-ctl border border-edge bg-panel2 p-2.5 font-mono text-[11px] leading-4 text-fg2"
         >
           {importLines.length === 0 ? (
-            <div className="text-fg3">{t("img.uploadingArchive")}</div>
+            <div className="text-fg3">
+              {isCompressedArchive(importPath ?? "")
+                ? t("img.decompressingHint")
+                : t("img.uploadingArchive")}
+            </div>
           ) : (
             importLines.map((l, i) => (
               <div key={i} className="whitespace-pre-wrap break-all">

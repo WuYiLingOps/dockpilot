@@ -399,7 +399,8 @@ pub async fn export_images(
     Ok(sid)
 }
 
-/// 导入镜像 tar（docker load；归档内可含多个镜像），进度逐行推送；返回 stream_id 供取消
+/// 导入镜像归档（docker load；daemon 按 magic bytes 自动解压 gzip/bzip2/xz/zstd，
+/// 客户端透传字节流即可，归档内可含多个镜像），进度逐行推送；返回 stream_id 供取消
 #[tauri::command]
 pub async fn import_image(
     app: tauri::AppHandle,

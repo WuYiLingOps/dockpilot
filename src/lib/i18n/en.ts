@@ -523,6 +523,7 @@ export const en: Record<MsgKey, string> = {
   "img.removed": "Image removed",
   "img.removeFailed": "Failed to remove image: {err}",
   "img.tarFilter": "tar archive",
+  "img.archiveFilter": "Image archives (tar / tar.gz etc.)",
   "img.nImages": "{n} images",
   "img.exportCancelled": "Export cancelled",
   "img.exportFailed": "Failed to export images: {err}",
@@ -576,6 +577,7 @@ export const en: Record<MsgKey, string> = {
     "The selection contains untagged images; they will show up as untagged (<none>) after import",
   "img.cancelImport": "Cancel import",
   "img.uploadingArchive": "Uploading image archive…",
+  "img.decompressingHint": "Uploading image archive… (compressed archives are decompressed by the Docker daemon before loading; waiting before the first progress line is normal)",
 
   // ---- Images: push ----
   "push.preparing": "Preparing to push {ref}…",

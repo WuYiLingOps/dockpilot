@@ -508,6 +508,7 @@ export const zh = {
   "img.removed": "镜像已删除",
   "img.removeFailed": "删除镜像失败: {err}",
   "img.tarFilter": "tar 归档",
+  "img.archiveFilter": "镜像归档（tar / tar.gz 等）",
   "img.nImages": "{n} 个镜像",
   "img.exportCancelled": "导出已取消",
   "img.exportFailed": "导出镜像失败: {err}",
@@ -559,6 +560,7 @@ export const zh = {
   "img.exportDanglingNote": "所选镜像中包含无标签镜像，导入后将显示为无标签（<none>）镜像",
   "img.cancelImport": "取消导入",
   "img.uploadingArchive": "正在上传镜像归档…",
+  "img.decompressingHint": "正在上传镜像归档…（压缩归档由 Docker 守护进程先解压再加载，首行进度出现前的等待属正常现象）",
 
   // ---- 镜像：推送 ----
   "push.preparing": "准备推送 {ref} …",

@@ -96,3 +96,13 @@ export function formatPorts(ports: PortDto[]): string {
   const shown = parts.slice(0, 3).join(", ");
   return parts.length > 3 ? t("format.portsMore", { shown, n: parts.length }) : shown;
 }
+
+/**
+ * 判断导入文件是否为压缩归档（.tar.gz/.tgz/.tar.bz2/.tar.xz/.tar.zst 及
+ * 单段压缩扩展名）。压缩归档的 docker load 在 daemon 侧多一个解压阶段，
+ * 首层进度出现前上传耗时明显更长，用于在导入弹窗给出针对性提示。
+ */
+export function isCompressedArchive(path: string): boolean {
+  const ext = path.slice(path.lastIndexOf(".")).toLowerCase();
+  return [".gz", ".tgz", ".bz2", ".xz", ".zst", ".zstd"].includes(ext);
+}

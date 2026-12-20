@@ -187,7 +187,7 @@ export const api = {
     return withCancel(invoke<string>("export_images", { refs, path, onProgress: ch }));
   },
 
-  /** 导入镜像 tar（docker load；归档内可含多个镜像），进度复用拉取的消息结构 */
+  /** 导入镜像归档（docker load；daemon 自动解压 gzip/bzip2/xz/zstd，归档内可含多个镜像），进度复用拉取的消息结构 */
   importImage: (path: string, onProgress: (p: PullProgress) => void): Unsubscribe => {
     const ch = new Channel<PullProgress>();
     ch.onmessage = onProgress;
