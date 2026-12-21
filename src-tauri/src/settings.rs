@@ -286,7 +286,12 @@ pub fn migrate(s: AppSettings) -> AppSettings {
 
 /// migrate 的平台参数化纯函数（单测覆盖 Android 分支用）
 pub fn migrate_for(mut s: AppSettings, platform: Platform) -> AppSettings {
-    if s.connections.is_empty() && !s.docker_socket.trim().is_empty() {
+    // 旧 docker_socket 字段的 local 迁移仅桌面（Android 无 local 连接，
+    // 该字段直接随下方 clear() 丢弃）
+    if platform == Platform::Desktop
+        && s.connections.is_empty()
+        && !s.docker_socket.trim().is_empty()
+    {
         s.connections.push(ConnectionProfile {
             socket_path: s.docker_socket.trim().to_string(),
             ..ConnectionProfile::default_local()
@@ -669,6 +674,100 @@ fn log_setting_changes(old: &AppSettings, new: &AppSettings) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // ---- Android 平台分支（P1-4/P3-3）：migrate_for/sanitize_for 平台参数纯函数 ----
+
+    #[test]
+    fn android_migrate_does_not_inject_local() {
+        // Android 不注入 local：空配置迁移后仍无 local，active_id 为空
+        let s = migrate_for(AppSettings::default(), Platform::Android);
+        assert!(
+            !s.connections.iter().any(|c| c.kind == "local"),
+            "Android 迁移不应注入 local 连接"
+        );
+        assert_eq!(s.active_connection_id, "");
+
+        // 旧配置仅有 docker_socket：Android 上不生成 local 兜底
+        let old = parse_settings(r#"{"docker_socket":"/var/run/docker.sock"}"#);
+        let s = migrate_for(old, Platform::Android);
+        assert!(s.connections.iter().all(|c| c.kind != "local"));
+    }
+
+    #[test]
+    fn android_migrate_active_falls_back_to_first_remote() {
+        // active_id 指向已删 local → 回落首个远程连接
+        let s = parse_settings(
+            r#"{"connections":[
+                {"id":"r1","kind":"ssh","host":"user@10.0.0.5"},
+                {"id":"r2","kind":"tcp","host":"10.0.0.6:2375"}
+            ]}"#,
+        );
+        let s = migrate_for(s, Platform::Android);
+        assert_eq!(s.active_connection_id, "r1");
+        // 桌面行为对照：迁移会补 local；active_id 原为空 → 回落「首个连接」。
+        // 注意 local 是迁移时追加在列表尾部，首项仍是已有的 r1
+        let d = migrate_for(
+            parse_settings(r#"{"connections":[{"id":"r1","kind":"ssh","host":"user@10.0.0.5"}]}"#),
+            Platform::Desktop,
+        );
+        assert!(d.connections.iter().any(|c| c.kind == "local"));
+        assert_eq!(d.active_connection_id, "r1");
+        // 空连接列表的桌面迁移：local 是唯一项 → active 指向 local
+        let d2 = migrate_for(AppSettings::default(), Platform::Desktop);
+        assert_eq!(d2.connections.len(), 1);
+        assert_eq!(d2.active_connection_id, "local");
+    }
+
+    #[test]
+    fn android_sanitize_drops_local_connections() {
+        // sanitize 阶段剔除 local（含已存在的），保留远程
+        let s = parse_settings(
+            r#"{"connections":[
+                {"id":"local","kind":"local"},
+                {"id":"r1","kind":"ssh","host":"user@10.0.0.5"},
+                {"id":"bad","kind":"tcp"}
+            ]}"#,
+        );
+        let s = sanitize_for(s, Platform::Android);
+        assert!(
+            s.connections.iter().all(|c| c.kind != "local"),
+            "Android sanitize 应剔除 local"
+        );
+        let ids: Vec<&str> = s.connections.iter().map(|c| c.id.as_str()).collect();
+        assert_eq!(ids, vec!["r1"], "缺 host 的 tcp 死配置应被丢弃");
+
+        // 桌面对照：local 保留
+        let d = sanitize_for(
+            parse_settings(r#"{"connections":[{"id":"local","kind":"local"}]}"#),
+            Platform::Desktop,
+        );
+        assert!(d.connections.iter().any(|c| c.kind == "local"));
+    }
+
+    #[test]
+    fn android_registry_backend_defaults_to_file() {
+        // Android 凭据默认走加密文件后端（无钥匙串）；桌面默认 keyring
+        let s = sanitize_for(AppSettings::default(), Platform::Android);
+        // 默认无 registries，构造一条校验默认值
+        let mut s2 = AppSettings::default();
+        s2.registries.push(crate::settings::RegistryProfile {
+            registry: "registry.example.com".into(),
+            username: "u".into(),
+            ..Default::default()
+        });
+        let s2 = sanitize_for(s2, Platform::Android);
+        assert_eq!(s2.registries[0].secret_backend, "file");
+        // 桌面对照用独立构造（secret_backend 已有合法值时 sanitize 不再改写默认）
+        let mut d = AppSettings::default();
+        d.registries.push(crate::settings::RegistryProfile {
+            registry: "registry.example.com".into(),
+            username: "u".into(),
+            ..Default::default()
+        });
+        let d = sanitize_for(d, Platform::Desktop);
+        assert_eq!(d.registries[0].secret_backend, "keyring");
+        let _ = s;
+    }
 
     #[test]
     fn sanitize_close_action_falls_back_to_ask() {
