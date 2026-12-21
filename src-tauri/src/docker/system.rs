@@ -4,7 +4,9 @@ use futures::future::join_all;
 use futures::StreamExt;
 
 use super::conn::{docker, CmdResult};
-use super::dto::{BuildCacheDto, ContainerStatSampleDto, DockerInfoDto, HostStatsDto, NamedSizeDto, SystemDfDto};
+use super::dto::{
+    BuildCacheDto, ContainerStatSampleDto, DockerInfoDto, HostStatsDto, NamedSizeDto, SystemDfDto,
+};
 use super::stats::{block_io, net_io};
 
 fn docker_host() -> String {
