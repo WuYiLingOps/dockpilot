@@ -252,6 +252,20 @@ function Update-AppVersion([string]$NewVersion) {
     $text = $text.Remove($verStart, $verEnd - $verStart).Insert($verStart, $NewVersion)
     [IO.File]::WriteAllText($rustLockPath, $text, $Utf8NoBom)
 
+    # tauri.conf.json 的 bundle.android.versionCode（major*1e6+minor*1e3+patch，随版本递增）
+    $confPath = Join-Path $ProjectDir 'src-tauri	auri.conf.json'
+    $conf = Get-Content $confPath -Raw | ConvertFrom-Json
+    $parts = $NewVersion.Split('.')
+    $versionCode = [int]$parts[0] * 1000000 + [int]$parts[1] * 1000 + [int]$parts[2]
+    if (-not $conf.bundle) { $conf | Add-Member -NotePropertyName bundle -NotePropertyValue ([pscustomobject]@{}) }
+    if ($conf.bundle.android) {
+        $conf.bundle.android.versionCode = $versionCode
+    } else {
+        $conf.bundle | Add-Member -NotePropertyName android -NotePropertyValue ([pscustomobject]@{ minSdkVersion = 26; versionCode = $versionCode })
+    }
+    $conf | ConvertTo-Json -Depth 10 | ForEach-Object { [IO.File]::WriteAllText($confPath, $_ + "
+", $Utf8NoBom) }
+
     Write-Status "应用版本已更新为 $NewVersion" 0
 }
 

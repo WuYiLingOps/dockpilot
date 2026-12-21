@@ -189,6 +189,12 @@ for path in json_files:
     data["version"] = version
     if path.name == "package-lock.json":
         data["packages"][""]["version"] = version
+    if path.name == "tauri.conf.json":
+        # Android 的 versionCode 为整数（major*1e6+minor*1e3+patch），随版本递增
+        parts = [int(x) for x in version.split(".")]
+        android = data.get("bundle", {}).get("android", {})
+        android["versionCode"] = parts[0] * 1_000_000 + parts[1] * 1_000 + parts[2]
+        data.setdefault("bundle", {})["android"] = android
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 cargo_toml = root / "src-tauri" / "Cargo.toml"

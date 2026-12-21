@@ -5,6 +5,29 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.0] - 2026-12-22
+
+### 新增
+
+- **Android 手机端**：新增 Android APK 发行形态（arm64-v8a，最低 Android 8.0 / API 26，签名 APK 经 GitHub Release 发布，不做 Google Play），与桌面端共享同一代码库与传输层（bollard / russh / reqwest）。手机端**仅支持远程连接**（SSH / TLS / TCP），不做本机 Docker；功能全量对齐桌面端
+- **移动端专属界面**：全新的移动 Shell——顶部连接胶囊（一键切换连接）与刷新、底部标签导航（系统概览 / 容器 / 镜像 / 编排）、「更多」面板收纳低频页（存储和网络 / 空间清理 / 设置 / 切换连接）；列表页默认卡片视图，行内操作区在触屏上常显（无 hover 依赖）；弹窗在全屏页与底部面板间自适应；接入系统返回键逐级返回（导航栈管理，栈空时才退出应用）
+- **Android 前台服务常驻监控**：后台监控经前台服务承载（specialUse 类型），常驻通知显示当前连接名、点击回前台；容器异常（非零退出 / OOM / 健康检查失败）告警通知走独立渠道，后台 10 分钟以上仍可达；应用回到前台自动重建连接并刷新缓存
+- **Android 安全存储**：凭据加密主密钥由 Android Keystore 持有的 AES-256-GCM 密钥包装后落盘（`secrets.key` 密文，密钥不可导出）；卸载应用后已存凭据不可解密属预期行为（桌面跨机器语义的移动端对应）
+- **Android 文件桥**：系统文件选择器（SAF）的 `content://` URI 全链路适配——SSH 私钥导入、TLS 证书导入（新增 `import_tls_cert` 命令，ca/cert/key 三文件入应用私有目录并随连接删除清理）、镜像导入导出、容器文件上传下载、日志与诊断包导出均可用；导出类操作经系统分享面板交付
+- **浏览器移动预览**：`?platform=android` 或 localStorage 可在浏览器 mock 中预览移动端 Shell（含 360/390/768 视口），便于桌面开发期走查移动布局
+
+### 变更
+
+- **版本号同步机制扩展**：`management.sh` / `management.ps1` 的版本同步覆盖 `bundle.android.versionCode`（major×1e6+minor×1e3+patch，随版本递增），与 package.json / Cargo.toml / tauri.conf.json 一并更新
+- **TLS 基线统一**：HTTP 客户端统一改用 `rustls-no-provider` + ring provider + webpki 内置根证书预配置（桌面行为一致；Android 免去 rustls-platform-verifier 的 Kotlin 组件依赖），GitHub API / Releases、镜像源测速、registry 探测、更新下载共用同一构造
+- **CI 增加 Android 编译检查**：新增 `android-check` job（JDK 17 + NDK 27.2 + `cargo check --target aarch64-linux-android`），移动端代码在 PR 阶段即可暴露平台专属编译错误
+
+### 已知限制
+
+- **手机端仅远程连接**：不支持本机 Docker（无 /var/run/docker.sock），连接管理不含「本地」项，桌面加密钥匙串中的凭据不随云同步迁移到 Android（Keystore 体系独立）
+- **编排功能需 SSH**：远端 compose CLI 操作仅在 SSH 连接下完整可用；TLS / TCP 连接可查看由容器标签识别的项目，启停 / 构建 / 编辑 / 扫描提示需 SSH 连接
+- **应用自更新**：Android 无应用内更新安装，检查更新结果引导前往 GitHub Releases 下载新 APK；daemon.json 镜像加速编辑（Linux 本机特性）在 Android 隐藏
+
 ## [1.0.8] - 2026-12-21
 
 ### 新增
