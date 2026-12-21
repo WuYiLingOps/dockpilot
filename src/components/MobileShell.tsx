@@ -142,11 +142,17 @@ export function MobileShell({
     return () => window.removeEventListener("dockpilot-back", () => {});
   }, [moreOpen, connOpen, backStack.length, popBack]);
 
-  const activeConn = useQuery({
+  const settingsQuery = useQuery({
     queryKey: ["settings"],
     queryFn: api.getSettings,
-    select: (s) => activeConnection(s),
   });
+  // Android 无 local 兜底（activeConnection 的 local fallback 是桌面语义）：
+  // 无连接设置时显示引导文案而非错误的 Local
+  const activeConn = {
+    data: settingsQuery.data?.connections.length
+      ? activeConnection(settingsQuery.data)
+      : null,
+  };
 
   const tabKeys = TABS.map((x) => x.key);
 
@@ -160,9 +166,13 @@ export function MobileShell({
         >
           <ConnectionChip
             onOpen={() => setConnOpen(true)}
-            connName={activeConn.data ? displayConnName(activeConn.data.name) : t("mobile.noConnection")}
+            connName={
+              activeConn.data
+                ? displayConnName(activeConn.data.name)
+                : t("mobile.noConnection")
+            }
             kind={activeConn.data?.kind as ConnectionKind | undefined}
-            connStatus="running"
+            connStatus={activeConn.data ? "running" : "exited"}
           />
           <div className="flex-1" />
           <button

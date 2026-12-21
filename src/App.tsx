@@ -293,9 +293,14 @@ export default function App() {
               retrying={info.isFetching}
               windows={false}
               onRetry={() => {
-                const active = activeConnection(settings);
+                // Android 无 local 兜底：无连接设置时「重试」即引导去连接管理
+                const first = settings?.connections[0];
+                if (!first) {
+                  setConnDlgOpen(true);
+                  return;
+                }
                 void api
-                  .switchConnection(active.id)
+                  .switchConnection(first.id)
                   .catch(() => {})
                   .finally(() => void info.refetch());
               }}
