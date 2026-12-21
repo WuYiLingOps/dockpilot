@@ -87,6 +87,12 @@ export interface AppSettings {
   terminal_scrollback: number;
   /** 容器异常（非零退出/OOM/健康检查失败）时发送系统通知 */
   notifications_enabled: boolean;
+  /** 容器列表页默认视图："list" | "cards"（页头手动切换存本地会话覆盖） */
+  containers_default_view: string;
+  /** 编排列表页默认视图 */
+  compose_default_view: string;
+  /** 镜像列表页默认视图 */
+  images_default_view: string;
   /** 启动时自动检查更新（仅提醒，不自动下载；手动「检查更新」不受此开关限制） */
   auto_check_updates: boolean;
   /** 云同步携带 SSH 凭证（登录密码/口令/钥匙串私钥；明文进同步载荷，由同步密码信封加密） */

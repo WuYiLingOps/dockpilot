@@ -69,10 +69,13 @@ export function Containers({
   const [cloneSpec, setCloneSpec] = useState<ContainerSpec | null>(null);
   // 状态筛选：运行中 / 未运行 / 全部（默认）；会话级，切页重置（与镜像页来源筛选一致）
   const [stateFilter, setStateFilter] = useState<"all" | "running" | "stopped">("all");
-  // 视图模式：卡片/列表；纯本地偏好 localStorage 持久（切页会卸载本组件，useState 存不住）
-  const { viewMode, switchViewMode } = useViewMode(VIEW_KEY);
   const { action } = useContainerActions();
   const { data: settings } = useSettings();
+  // 视图模式：设置默认值（随云同步）+ 页头切换写 localStorage 会话覆盖
+  const { viewMode, switchViewMode } = useViewMode(
+    VIEW_KEY,
+    settings?.containers_default_view === "cards" ? "cards" : "list",
+  );
   // 卡片指标：仅卡片视图轮询（列表视图不产生统计开销）
   const stats = useContainerStats(viewMode === "cards");
 

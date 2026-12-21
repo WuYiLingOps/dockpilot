@@ -78,8 +78,11 @@ export function Compose({
   const quickRun = useComposeRun();
   const [addOpen, setAddOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
-  // 视图模式：卡片/列表；纯本地偏好 localStorage 持久（切页会卸载本组件，useState 存不住）
-  const { viewMode, switchViewMode } = useViewMode(VIEW_KEY);
+  // 视图模式：设置默认值（随云同步）+ 页头切换写 localStorage 会话覆盖
+  const { viewMode, switchViewMode } = useViewMode(
+    VIEW_KEY,
+    settings?.compose_default_view === "cards" ? "cards" : "list",
+  );
 
   const cli = useQuery({
     queryKey: ["composeCli"],

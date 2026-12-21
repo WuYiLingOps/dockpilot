@@ -497,6 +497,13 @@ export const en: Record<MsgKey, string> = {
   "settings.appearance.languageDesc":
     "UI display language; resolved from the system language when set to System",
   "settings.appearance.languageSystem": "System",
+  "settings.appearance.containersView": "Default container view",
+  "settings.appearance.composeView": "Default compose view",
+  "settings.appearance.imagesView": "Default image view",
+  "settings.appearance.viewDesc":
+    "View used on a new device or when no local choice exists; the toolbar switch is remembered per page",
+  "settings.appearance.viewList": "List",
+  "settings.appearance.viewCards": "Cards",
   // ---- Images: pull / tags ----
   "img.tagAdded": "Tag added: {ref}",
   "img.tagFailed": "Failed to tag image: {err}",
@@ -552,6 +559,9 @@ export const en: Record<MsgKey, string> = {
   "img.emptyHint": "Click Pull image (top right) to get an image",
   "img.selectAll": "Select all",
   "img.thTags": "Tags",
+  "img.viewList": "List",
+  "img.viewCards": "Cards",
+  "img.cardTagsBadge": "{n} tags",
   "img.thId": "Image ID",
   "img.thSize": "Size",
   "img.thContainers": "Containers",
@@ -875,7 +885,7 @@ export const en: Record<MsgKey, string> = {
   "settings.catApp": "App",
   "settings.catAppDesc": "Refresh intervals, notifications and close behavior",
   "settings.catAppearance": "Appearance",
-  "settings.catAppearanceDesc": "Theme and UI language",
+  "settings.catAppearanceDesc": "Theme, UI language and default list views",
   "settings.catTerminal": "Terminal & logs",
   "settings.catTerminalDesc": "Terminal shell and container log defaults",
   "settings.catSshKeys": "SSH credentials",

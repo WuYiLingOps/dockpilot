@@ -22,6 +22,9 @@ const localSettings = (): AppSettings => ({
   terminal_font_size: 12.5,
   terminal_scrollback: 1000,
   notifications_enabled: true,
+  containers_default_view: "list",
+  compose_default_view: "list",
+  images_default_view: "list",
   auto_check_updates: true,
   sync_credentials: true,
   close_action: "exit",
@@ -82,6 +85,25 @@ describe("载荷映射", () => {
     const next = applySyncPayload(settings, incoming);
     expect(next.logs_default_tail).toBe(5000);
     expect(next.theme).toBe("light");
+  });
+
+  it("列表页默认视图参与同步（pick + apply 双向）", () => {
+    const settings = localSettings();
+    const incoming = toSyncPayload(settings);
+    incoming.settings = {
+      ...incoming.settings,
+      containers_default_view: "cards",
+      compose_default_view: "cards",
+      images_default_view: "list",
+    };
+    const next = applySyncPayload(settings, incoming);
+    expect(next.containers_default_view).toBe("cards");
+    expect(next.compose_default_view).toBe("cards");
+    expect(next.images_default_view).toBe("list");
+    // 上传侧：pickSyncedSettings 提取本机值
+    const outgoing = toSyncPayload(next);
+    expect(outgoing.settings?.containers_default_view).toBe("cards");
+    expect(outgoing.settings?.images_default_view).toBe("list");
   });
 
   it("payloadFingerprint 忽略 syncedAt，对键顺序不敏感", () => {

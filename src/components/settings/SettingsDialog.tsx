@@ -78,7 +78,7 @@ const CATEGORIES: {
     labelKey: "settings.catAppearance",
     descKey: "settings.catAppearanceDesc",
     icon: Palette,
-    keywords: ["主题", "深色", "浅色", "暗色", "亮色", "跟随系统", "dark", "light", "theme"],
+    keywords: ["主题", "深色", "浅色", "暗色", "亮色", "跟随系统", "视图", "卡片", "列表", "默认视图", "dark", "light", "theme", "view", "cards", "list"],
   },
   {
     key: "terminal",
@@ -509,6 +509,31 @@ export function SettingsDialog({
                 <option value="en">English</option>
               </Select>
             </Row>
+            {/* 列表页默认视图：设置值随云同步；页头手动切换存设备本地会话覆盖 */}
+            {(
+              [
+                ["containersView", "containers_default_view"],
+                ["composeView", "compose_default_view"],
+                ["imagesView", "images_default_view"],
+              ] as const
+            ).map(([labelKey, field]) => (
+              <Row
+                key={field}
+                label={t(`settings.appearance.${labelKey}`)}
+                desc={t("settings.appearance.viewDesc")}
+              >
+                <Select
+                  value={settings?.[field] === "cards" ? "cards" : "list"}
+                  className="w-36"
+                  onChange={(e) =>
+                    patch({ [field]: e.target.value } as Partial<AppSettings>)
+                  }
+                >
+                  <option value="list">{t("settings.appearance.viewList")}</option>
+                  <option value="cards">{t("settings.appearance.viewCards")}</option>
+                </Select>
+              </Row>
+            ))}
           </Card>
         );
       case "terminal":

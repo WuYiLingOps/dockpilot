@@ -5,6 +5,8 @@
  * - active_connection_id（各设备当前选择）
  * - docker_socket（旧版迁移字段）
  * - close_action（关闭窗口行为属桌面使用习惯，各设备可不同）
+ * - 各列表页的页头视图切换（localStorage 会话覆盖；默认视图本身经
+ *   SyncedScalarSettings 同步）
  * - RegistryProfile.secret_backend（密码在本机的存储落点，两台设备可能不同：
  *   钥匙串 vs 加密文件。上传前归一化为空串，应用到本地时对已存在的条目
  *   保留本机值——否则两端互刷该字段会造成合并震荡）

@@ -66,6 +66,10 @@ export interface SyncedScalarSettings {
   notifications_enabled?: boolean;
   /** 云同步是否携带 SSH 凭证（默认开） */
   sync_credentials?: boolean;
+  /** 容器/编排/镜像列表页默认视图："list" | "cards"（页头手动切换是设备本地会话覆盖，不参与同步） */
+  containers_default_view?: string;
+  compose_default_view?: string;
+  images_default_view?: string;
 }
 
 /** 云同步携带的 SSH 凭证条目（明文；整体载荷由同步密码信封加密保护） */
@@ -336,6 +340,9 @@ export const SYNC_SCALAR_SETTING_KEYS = [
   "terminal_scrollback",
   "notifications_enabled",
   "sync_credentials",
+  "containers_default_view",
+  "compose_default_view",
+  "images_default_view",
 ] as const satisfies readonly (keyof SyncedScalarSettings)[];
 
 export type SyncScalarSettingKey = (typeof SYNC_SCALAR_SETTING_KEYS)[number];
@@ -352,4 +359,7 @@ export const pickSyncedSettings = (s: AppSettings): SyncedScalarSettings => ({
   terminal_scrollback: s.terminal_scrollback,
   notifications_enabled: s.notifications_enabled,
   sync_credentials: s.sync_credentials,
+  containers_default_view: s.containers_default_view,
+  compose_default_view: s.compose_default_view,
+  images_default_view: s.images_default_view,
 });

@@ -190,6 +190,12 @@ pub struct AppSettings {
     pub terminal_scrollback: u32,
     /// 容器异常（非零退出/OOM/健康检查失败）时发送系统通知
     pub notifications_enabled: bool,
+    /// 容器列表页默认视图："list" | "cards"（页头手动切换存本地会话覆盖）
+    pub containers_default_view: String,
+    /// 编排列表页默认视图："list" | "cards"
+    pub compose_default_view: String,
+    /// 镜像列表页默认视图："list" | "cards"
+    pub images_default_view: String,
     /// 启动时自动检查更新（仅提醒，不自动下载；手动「检查更新」不受此开关限制）
     pub auto_check_updates: bool,
     /// 云同步是否携带 SSH 凭证（登录密码 / 口令 / 导入的私钥；明文进同步载荷，
@@ -229,6 +235,9 @@ impl Default for AppSettings {
             terminal_font_size: 12.5,
             terminal_scrollback: 1000,
             notifications_enabled: true,
+            containers_default_view: "list".into(),
+            compose_default_view: "list".into(),
+            images_default_view: "list".into(),
             auto_check_updates: true,
             sync_credentials: true,
             close_action: "ask".into(),
@@ -304,6 +313,16 @@ pub fn sanitize(mut s: AppSettings) -> AppSettings {
     }
     if !["bash", "sh", "ash"].contains(&s.terminal_shell.as_str()) {
         s.terminal_shell = "bash".into();
+    }
+    // 列表页默认视图："list" | "cards"，非法值回落列表
+    for view in [
+        &mut s.containers_default_view,
+        &mut s.compose_default_view,
+        &mut s.images_default_view,
+    ] {
+        if !["list", "cards"].contains(&view.as_str()) {
+            *view = "list".into();
+        }
     }
     // f32 先挡 NaN/Inf（clamp 遇非有限值原样返回）
     if !s.terminal_font_size.is_finite() {
@@ -626,6 +645,25 @@ mod tests {
         // 旧配置缺字段 → serde default 补默认值
         let old = parse_settings(r#"{"theme":"dark"}"#);
         assert_eq!(old.close_action, "ask");
+    }
+
+    #[test]
+    fn default_view_falls_back_to_list() {
+        // 非法值回落列表
+        let s = sanitize(AppSettings {
+            containers_default_view: "grid".into(),
+            compose_default_view: "table".into(),
+            images_default_view: "cards".into(),
+            ..Default::default()
+        });
+        assert_eq!(s.containers_default_view, "list");
+        assert_eq!(s.compose_default_view, "list");
+        assert_eq!(s.images_default_view, "cards");
+        // 旧配置缺字段 → serde default 补默认值
+        let old = parse_settings(r#"{"theme":"dark"}"#);
+        assert_eq!(old.containers_default_view, "list");
+        assert_eq!(old.compose_default_view, "list");
+        assert_eq!(old.images_default_view, "list");
     }
 
     #[test]

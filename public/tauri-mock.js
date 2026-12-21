@@ -163,6 +163,9 @@
     logs_timestamps: false,
     terminal_shell: "bash",
     notifications_enabled: true,
+    containers_default_view: "list",
+    compose_default_view: "list",
+    images_default_view: "list",
     close_action: "ask",
   };
 

@@ -5,6 +5,8 @@ import {
   FileDown,
   FileUp,
   Image as ImageIcon,
+  LayoutGrid,
+  LayoutList,
   Play,
   Tag,
   Trash2,
@@ -39,6 +41,7 @@ import {
   PageHeader,
   RefreshIcon,
   SearchInput,
+  SegmentedControl,
   Select,
   Spinner,
   StateBadge,
@@ -48,9 +51,14 @@ import { TagModal } from "./TagModal";
 import { PushModal } from "./PushModal";
 import { TagsModal } from "./TagsModal";
 import { PullModal } from "./PullModal";
+import { ImageCard } from "../../components/images/ImageCard";
+import { useViewMode } from "../../hooks/useViewMode";
 
 const GRID =
   "grid grid-cols-[36px_minmax(180px,1.6fr)_120px_100px_100px_100px_84px] items-center gap-x-3";
+
+/** 卡片网格：窄窗口自动降列数（与容器/编排页卡片同款） */
+const CARD_GRID = "grid gap-3 grid-cols-[repeat(auto-fill,minmax(300px,1fr))]";
 
 export function Images({
   search,
@@ -73,6 +81,11 @@ export function Images({
   const [runImage, setRunImage] = useState<string | null>(null);
   const [groupFilter, setGroupFilter] = useState("");
   const { data: settings } = useSettings();
+  // 视图模式：设置默认值（随云同步）+ 页头切换写 localStorage 会话覆盖
+  const { viewMode, switchViewMode } = useViewMode(
+    "dockpilot.images.view",
+    settings?.images_default_view === "cards" ? "cards" : "list",
+  );
 
   // ---- 批量选择（按镜像 ID 记忆，随刷新剔除已消失的镜像） ----
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -332,13 +345,29 @@ export function Images({
             永不拆散，flex-wrap 只在组边界断行，小窗口下刷新按钮不会被孤立到单独一行；
             搜索框允许收缩（min-w-0），宽度不足时缩短自身而非把组内控件挤成多行 */}
         <div className="flex max-w-full flex-nowrap items-center gap-2">
+          <SegmentedControl
+            options={[
+              {
+                key: "list",
+                label: t("img.viewList"),
+                icon: <LayoutList size={15} strokeWidth={1.8} />,
+              },
+              {
+                key: "cards",
+                label: t("img.viewCards"),
+                icon: <LayoutGrid size={15} strokeWidth={1.8} />,
+              },
+            ]}
+            value={viewMode}
+            onChange={switchViewMode}
+          />
           <div className="min-w-0 flex-1 md:flex-none">
-            <SearchInput value={search} onChange={onSearch} className="w-full md:w-44" />
+            <SearchInput value={search} onChange={onSearch} className="w-full md:w-36" />
           </div>
           <Select
             value={groupFilter}
             onChange={(e) => setGroupFilter(e.target.value)}
-            className="w-52"
+            className="w-40"
             title={t("img.groupFilterTitle")}
           >
             <option value="">
@@ -388,6 +417,31 @@ export function Images({
               : t("img.emptyHint")
           }
         />
+      ) : viewMode === "cards" ? (
+        <div className="flex-1 overflow-auto p-4 pt-2">
+          <div className={CARD_GRID}>
+            {filtered.map((img) => {
+              const [main = ""] = img.tags;
+              return (
+                <ImageCard
+                  key={img.id}
+                  img={img}
+                  onTags={() => setTagsView(img)}
+                  onRefs={() => setRefsView(img)}
+                  onRun={() => setRunImage(main)}
+                  onTag={() => setTagTarget(img)}
+                  onPush={() => setPushTarget(img)}
+                  onExport={() => void startExport([img])}
+                  onDelete={() => {
+                    setForceDelete(false);
+                    setPendingDelete(img);
+                  }}
+                  removePending={remove.isPending}
+                />
+              );
+            })}
+          </div>
+        </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex-1 overflow-auto p-4 pt-2">
