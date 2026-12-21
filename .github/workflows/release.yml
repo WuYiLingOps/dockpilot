@@ -25,6 +25,10 @@ jobs:
             artifact: |
               src-tauri/target/release/bundle/nsis/*.exe
               src-tauri/target/release/DockPilot_*_x64_portable.exe
+          - os: ubuntu-22.04
+            platform: android
+            artifact: |
+              src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk
     runs-on: ${{ matrix.os }}
     env:
       # 云同步的 GitHub OAuth App client_id（公开值，构建期经 Vite 注入前端产物，见 .env.example）；
@@ -44,12 +48,29 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
             libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
 
+      # Android：JDK17 + SDK/NDK（与 ci.yml 的 android-check 同版本；签名经 secrets 注入）
+      - uses: actions/setup-java@v4
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+        if: matrix.platform == 'android'
+
+      - name: 安装 NDK
+        if: matrix.platform == 'android'
+        run: sdkmanager --install "ndk;27.2.12479018" > /dev/null
+
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'android' && 'aarch64-linux-android' || '' }}
 
       - name: 缓存 Cargo 编译产物
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          key: ${{ matrix.platform }}
 
       - uses: actions/setup-node@v4
         with:
@@ -103,6 +124,7 @@ jobs:
           - Windows 10/11 的 NSIS 安装包（DockPilot_x64-setup.exe）见下方 Assets
           - Windows 便携版（DockPilot_x64_portable.exe）免安装：下载后放到任意目录双击即用，删除即卸载，与安装版共用同一份配置数据；需系统已有 WebView2 运行时（Windows 11 自带）
           - Windows 版仅支持远程连接（SSH / TLS / TCP）；所有 Windows 包未签名，首次运行 SmartScreen 会提示保留
+          - Android 手机版（DockPilot_*_android_arm64.apk，arm64-v8a，Android 8.0+）已签名，仅支持远程连接（SSH / TLS / TCP）；安装时允许未知来源即可
 
           ### 📝 更新内容
           ${COMMITS}
@@ -113,10 +135,37 @@ jobs:
             echo 'NOTES_EOF'
           } >> "$GITHUB_OUTPUT"
 
+      # Android 签名：keystore 经 Secrets 注入（base64 解码还原），Gradle 从
+      # 环境变量读取签名参数（gen/android/app/build.gradle.kts 的 release signingConfig）
+      - name: 配置 Android 签名
+        if: startsWith(github.ref, 'refs/tags/v') && matrix.platform == 'android'
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > src-tauri/gen/android/app/release.keystore
+
+      # Android 构建发布 APK（仅 tag 推送；手动触发由「仅构建验证」覆盖）
+      - name: 构建 Android APK
+        if: matrix.platform == 'android'
+        shell: bash
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+          JAVA_HOME: ${{ env.JAVA_HOME }}
+          ANDROID_KEYSTORE_FILE: ${{ github.workspace }}/src-tauri/gen/android/app/release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: npm run tauri android build -- --apk --target aarch64
+
       # tauri-action 按 runner 平台构建并上传全部产物：Linux 出 deb，
       # Windows 出 NSIS（bundle.targets 需同时声明两者）
       - name: 构建并发布 Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && matrix.platform != 'android'
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -126,6 +175,18 @@ jobs:
           releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false
+
+      # Android 签名 APK 直接作为 Release 附件（tauri-action 不覆盖 android 平台）
+      - name: 附加 Android APK
+        if: startsWith(github.ref, 'refs/tags/v') && matrix.platform == 'android'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          APK=$(ls src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk)
+          cp "$APK" "DockPilot_${V}_android_arm64.apk"
+          gh release upload "${{ github.ref_name }}" "DockPilot_${V}_android_arm64.apk" --clobber
 
       # Windows 便携版：裸 exe 直接作为 Release 附件（免安装、下载即用，tauri 无此 bundler 目标）。
       # 附件命名后缀 -portable.exe 与 app_update.rs pick_asset 的匹配约定耦合，两侧须同步改动
@@ -141,8 +202,16 @@ jobs:
 
       # 手动触发走普通 tauri build 做构建验证（不创建 Release）；tauri-action 仅在 tag 推送时运行
       - name: 仅构建验证（手动触发）
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && matrix.platform != 'android'
         run: npm run tauri build
+
+      # 手动触发 Android 构建验证（debug 签名，无需 secrets）
+      - name: 仅构建验证 Android（手动触发）
+        if: github.event_name == 'workflow_dispatch' && matrix.platform == 'android'
+        shell: bash
+        env:
+          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+        run: npm run tauri android build -- --debug --apk --target aarch64
 
       # 手动触发同样产出便携版 exe（tag 路径由「附加 Windows 便携版 exe」上传到 Release）
       - name: 复制便携版 exe（手动触发）
