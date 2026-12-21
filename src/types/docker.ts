@@ -136,6 +136,24 @@ export interface HostStatsDto {
   containers_running: number;
 }
 
+/** 单个运行中容器的 one-shot 资源采样（累计值；CPU% 与网络速率由前端相邻两次采样差分计算） */
+export interface ContainerStatSample {
+  id: string;
+  /** cpu_usage.total_usage（累计 CPU 时间） */
+  cpu_total: number;
+  /** system_cpu_usage（累计系统 CPU 时间） */
+  system_cpu: number;
+  online_cpus: number;
+  mem_usage: number;
+  mem_limit: number;
+  /** 相对 mem_limit 的百分比（0-100，绝对值无需差分） */
+  mem_percent: number;
+  /** 网络接收字节（累计） */
+  net_rx: number;
+  /** 网络发送字节（累计） */
+  net_tx: number;
+}
+
 /** 树图单项：名称 + 占用大小 */
 export interface NamedSizeDto {
   name: string;

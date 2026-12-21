@@ -340,6 +340,7 @@ pub fn run() {
             apply_close_action,
             docker::system::docker_info,
             docker::system::host_stats,
+            docker::system::containers_stats,
             docker::system::system_df,
             docker::system::inspect_docker,
             docker::containers::list_containers,

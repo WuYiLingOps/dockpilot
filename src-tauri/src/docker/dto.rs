@@ -412,6 +412,25 @@ pub struct HostStatsDto {
     pub containers_running: u64,
 }
 
+/// 单个运行中容器的 one-shot 资源采样（累计值；CPU% 与网络速率由前端相邻两次采样差分计算）
+#[derive(Debug, Clone, Serialize)]
+pub struct ContainerStatSampleDto {
+    pub id: String,
+    /// cpu_usage.total_usage（累计 CPU 时间）
+    pub cpu_total: u64,
+    /// system_cpu_usage（累计系统 CPU 时间）
+    pub system_cpu: u64,
+    pub online_cpus: u64,
+    pub mem_usage: u64,
+    pub mem_limit: u64,
+    /// 相对 mem_limit 的百分比（0-100，绝对值无需差分）
+    pub mem_percent: f64,
+    /// 网络接收字节（累计）
+    pub net_rx: u64,
+    /// 网络发送字节（累计）
+    pub net_tx: u64,
+}
+
 /// 树图单项：名称 + 占用大小
 #[derive(Debug, Clone, Serialize)]
 pub struct NamedSizeDto {

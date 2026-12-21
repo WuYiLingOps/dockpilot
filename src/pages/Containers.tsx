@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Boxes,
   Copy,
+  LayoutGrid,
+  LayoutList,
   Pause,
   Play,
   Plus,
@@ -16,9 +18,12 @@ import { isRunningLike } from "../lib/format";
 import { useSettings } from "../lib/settings";
 import type { ContainerDto, ContainerSpec } from "../types/docker";
 import { actionPendingText, useContainerActions } from "../hooks/useContainerActions";
+import { useContainerStats } from "../hooks/useContainerStats";
+import { useViewMode } from "../hooks/useViewMode";
 import { useT } from "../lib/i18n";
 import { timeAgo } from "../lib/format";
 import { CreateContainerModal } from "../components/containers/CreateContainerModal";
+import { ContainerCard } from "../components/containers/ContainerCard";
 import {
   Button,
   EmptyState,
@@ -31,6 +36,7 @@ import {
   RefreshIcon,
   SearchInput,
   SegmentedControl,
+  Select,
   Spinner,
   StatusDot,
   statusText,
@@ -38,6 +44,12 @@ import {
 
 const GRID =
   "grid grid-cols-[104px_minmax(170px,1.4fr)_minmax(130px,1fr)_minmax(140px,1fr)_104px_148px] items-center gap-x-3";
+
+/** 卡片网格：窄窗口自动降列数（容器页卡片视图） */
+const CARD_GRID = "grid gap-3 grid-cols-[repeat(auto-fill,minmax(300px,1fr))]";
+
+/** 卡片/列表视图偏好 key（useViewMode 持久化，纯本地 UI 偏好） */
+const VIEW_KEY = "dockpilot.containers.view";
 
 export function Containers({
   onOpen,
@@ -57,8 +69,12 @@ export function Containers({
   const [cloneSpec, setCloneSpec] = useState<ContainerSpec | null>(null);
   // 状态筛选：运行中 / 未运行 / 全部（默认）；会话级，切页重置（与镜像页来源筛选一致）
   const [stateFilter, setStateFilter] = useState<"all" | "running" | "stopped">("all");
+  // 视图模式：卡片/列表；纯本地偏好 localStorage 持久（切页会卸载本组件，useState 存不住）
+  const { viewMode, switchViewMode } = useViewMode(VIEW_KEY);
   const { action } = useContainerActions();
   const { data: settings } = useSettings();
+  // 卡片指标：仅卡片视图轮询（列表视图不产生统计开销）
+  const stats = useContainerStats(viewMode === "cards");
 
   const query = useQuery({
     queryKey: ["containers"],
@@ -130,13 +146,30 @@ export function Containers({
         <div className="flex max-w-full flex-nowrap items-center gap-2">
           <SegmentedControl
             options={[
-              { key: "running", label: t("containers.filterRunning", { n: runningCount }) },
-              { key: "stopped", label: t("containers.filterStopped", { n: stoppedCount }) },
-              { key: "all", label: t("containers.filterAll", { n: list.length }) },
+              {
+                key: "list",
+                label: t("containers.viewList"),
+                icon: <LayoutList size={15} strokeWidth={1.8} />,
+              },
+              {
+                key: "cards",
+                label: t("containers.viewCards"),
+                icon: <LayoutGrid size={15} strokeWidth={1.8} />,
+              },
             ]}
-            value={stateFilter}
-            onChange={setStateFilter}
+            value={viewMode}
+            onChange={switchViewMode}
           />
+          <Select
+            value={stateFilter}
+            onChange={(e) => setStateFilter(e.target.value as typeof stateFilter)}
+            className="w-40"
+            title={t("containers.filterTitle")}
+          >
+            <option value="running">{t("containers.filterRunning", { n: runningCount })}</option>
+            <option value="stopped">{t("containers.filterStopped", { n: stoppedCount })}</option>
+            <option value="all">{t("containers.filterAll", { n: list.length })}</option>
+          </Select>
           <div className="min-w-0 flex-1 md:flex-none">
             <SearchInput value={search} onChange={onSearch} className="w-full md:w-44" />
           </div>
@@ -189,6 +222,25 @@ export function Containers({
                 : undefined
           }
         />
+      ) : viewMode === "cards" ? (
+        <div className="flex-1 overflow-auto p-4 pt-2">
+          <div className={CARD_GRID}>
+            {filtered.map((c) => (
+              <ContainerCard
+                key={c.id}
+                c={c}
+                stats={stats.get(c.id)}
+                isPending={action.isPending && action.variables?.id === c.id}
+                pendingAct={action.variables?.act}
+                onOpen={() => onOpen(c.id)}
+                onOpenProject={() => c.compose_project && onOpenProject(c.compose_project)}
+                onAction={(act) => action.mutate({ id: c.id, act })}
+                onClone={() => void clone(c)}
+                onDelete={() => setPendingDelete(c)}
+              />
+            ))}
+          </div>
+        </div>
       ) : (
         <div className="flex-1 overflow-auto p-4 pt-2">
           <div className="overflow-hidden rounded-card border border-edge bg-panel shadow-[var(--app-shadow)]">

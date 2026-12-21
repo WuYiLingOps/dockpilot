@@ -264,7 +264,15 @@ export default function App() {
             onOpenContainer={setSelectedId}
           />
         ) : page === "compose" ? (
-          <Compose onOpen={setSelectedProject} search={search} onSearch={setSearch} />
+          <Compose
+            onOpen={setSelectedProject}
+            search={search}
+            onSearch={setSearch}
+            onOpenContainer={(id) => {
+              setSelectedId(id);
+              setPage("containers");
+            }}
+          />
         ) : page === "storage" ? (
           <Storage
             tab={storageTab}

@@ -193,19 +193,28 @@ export function Badge({
   );
 }
 
-/** 端口徽章：最多展示 2 个，多余合并为 +N */
+/** 端口徽章：最多展示 2 个，多余合并为 +N；同一映射的 IPv4/IPv6 双绑定去重 */
 export function PortChips({ ports }: { ports: PortDto[] }) {
   if (ports.length === 0) return <span className="text-fg3">—</span>;
-  const chips = ports.slice(0, 2).map((p, i) => (
+  // docker 对同一「公→私」映射会按 0.0.0.0 与 :: 各上报一条，展示按映射+协议去重
+  const seen = new Set<string>();
+  const unique = ports.filter((p) => {
+    const key = `${p.public_port ?? "-"}→${p.private_port}:${p.proto ?? ""}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const chips = unique.slice(0, 2).map((p, i) => (
     <Badge key={`${p.public_port}-${p.private_port}-${i}`}>
       <span className="font-mono">
         {p.public_port != null ? `${p.public_port}→${p.private_port}` : p.private_port}
       </span>
     </Badge>
   ));
-  const more = ports.length > 2 ? <span className="text-[11px] text-fg3">+{ports.length - 2}</span> : null;
+  const more =
+    unique.length > 2 ? <span className="text-[11px] text-fg3">+{unique.length - 2}</span> : null;
   return (
-    <div className="flex items-center gap-1" title={ports.map((p) => (p.public_port != null ? `${p.public_port}→${p.private_port}` : `${p.private_port}`)).join("  ")}>
+    <div className="flex items-center gap-1" title={unique.map((p) => (p.public_port != null ? `${p.public_port}→${p.private_port}` : `${p.private_port}`)).join("  ")}>
       {chips}
       {more}
     </div>
@@ -418,7 +427,8 @@ export function SegmentedControl<T extends string>({
   value,
   onChange,
 }: {
-  options: { key: T; label: string }[];
+  /** icon 优先于 label 渲染（图标切换器）；icon-only 段落用 title 补提示 */
+  options: { key: T; label: string; icon?: ReactNode }[];
   value: T;
   onChange: (v: T) => void;
 }) {
@@ -428,15 +438,20 @@ export function SegmentedControl<T extends string>({
         <button
           key={o.key}
           type="button"
+          title={o.icon ? o.label : undefined}
+          aria-label={o.icon ? o.label : undefined}
           onClick={() => onChange(o.key)}
           className={cn(
-            "h-6.5 rounded-[5px] px-3 text-[12px] font-medium transition-colors duration-150",
+            "h-6.5 rounded-[5px] text-[12px] font-medium transition-colors duration-150",
+            // cn 不合并类：图标段落（去 padding 定宽居中）与文字段落（px-3）按分支二选一，
+            // 不能同属性叠写，否则 Tailwind v4 样式表里后定义的 px-3 会盖掉 px-0
+            o.icon ? "flex w-8 items-center justify-center" : "px-3",
             value === o.key
               ? "bg-panel text-fg shadow-sm"
               : "text-fg2 hover:text-fg",
           )}
         >
-          {o.label}
+          {o.icon ?? o.label}
         </button>
       ))}
     </div>

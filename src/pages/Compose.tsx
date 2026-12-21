@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Layers,
+  LayoutGrid,
+  LayoutList,
   Plus,
   Square,
   Play,
@@ -16,6 +18,8 @@ import { t, useT } from "../lib/i18n";
 import { activeConnection, useSettings, useUpdateSettings } from "../lib/settings";
 import { copyText } from "../lib/clipboard";
 import { useComposeRun } from "../hooks/useComposeRun";
+import { useViewMode } from "../hooks/useViewMode";
+import { ComposeCard, projectState } from "../components/compose/ComposeCard";
 import type { ComposeProjectDto } from "../types/compose";
 import {
   Badge,
@@ -28,16 +32,10 @@ import {
   PageHeader,
   RefreshIcon,
   SearchInput,
+  SegmentedControl,
   Spinner,
   StatusDot,
 } from "../components/ui";
-
-/** 项目整体状态：全部运行 → running，全部停止 → exited，部分 → paused（仅用圆点着色） */
-export function projectState(p: ComposeProjectDto): string {
-  if (p.total_count === 0 || p.running_count === 0) return "exited";
-  if (p.running_count === p.total_count) return "running";
-  return "paused";
-}
 
 /** 项目来源徽标文案：容器标签识别的项目不显示徽标 */
 export function sourceLabel(source: string): string | null {
@@ -56,12 +54,21 @@ export function sourceLabel(source: string): string | null {
 const GRID =
   "grid grid-cols-[minmax(150px,1.1fr)_minmax(180px,1.4fr)_minmax(140px,1fr)_96px] items-center gap-x-3";
 
+/** 卡片网格：窄窗口自动降列数（与容器页卡片同款） */
+const CARD_GRID = "grid gap-3 grid-cols-[repeat(auto-fill,minmax(300px,1fr))]";
+
+/** 卡片/列表视图偏好 key（useViewMode 持久化，纯本地 UI 偏好） */
+const VIEW_KEY = "dockpilot.compose.view";
+
 export function Compose({
   onOpen,
+  onOpenContainer,
   search,
   onSearch,
 }: {
   onOpen: (project: string) => void;
+  /** 卡片点服务行直达容器详情（App 注入；缺省时服务行纯展示） */
+  onOpenContainer?: (id: string) => void;
   search: string;
   onSearch: (v: string) => void;
 }) {
@@ -71,6 +78,8 @@ export function Compose({
   const quickRun = useComposeRun();
   const [addOpen, setAddOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
+  // 视图模式：卡片/列表；纯本地偏好 localStorage 持久（切页会卸载本组件，useState 存不住）
+  const { viewMode, switchViewMode } = useViewMode(VIEW_KEY);
 
   const cli = useQuery({
     queryKey: ["composeCli"],
@@ -125,7 +134,27 @@ export function Compose({
   return (
     <>
       <PageHeader title={t("nav.compose")} desc={t("compose.pageDesc", { n: projects.length })}>
-        <SearchInput value={search} onChange={onSearch} className="w-44" />
+        <div className="flex max-w-full flex-nowrap items-center gap-2">
+          <SegmentedControl
+            options={[
+              {
+                key: "list",
+                label: t("compose.viewList"),
+                icon: <LayoutList size={15} strokeWidth={1.8} />,
+              },
+              {
+                key: "cards",
+                label: t("compose.viewCards"),
+                icon: <LayoutGrid size={15} strokeWidth={1.8} />,
+              },
+            ]}
+            value={viewMode}
+            onChange={switchViewMode}
+          />
+          <div className="min-w-0 flex-1 md:flex-none">
+            <SearchInput value={search} onChange={onSearch} className="w-full md:w-44" />
+          </div>
+        </div>
         <IconButton
           title={t("compose.scanButtonTitle")}
           onClick={() => setScanOpen(true)}
@@ -177,6 +206,28 @@ export function Compose({
                 : t("compose.emptyHintLocal")
           }
         />
+      ) : viewMode === "cards" ? (
+        <div className="flex-1 overflow-auto p-4 pt-2">
+          <div className={CARD_GRID}>
+            {projects.map((p) => (
+              <ComposeCard
+                key={p.name}
+                p={p}
+                pending={quickRun.running && quickRun.target === p.name}
+                pendingAction={quickRun.action}
+                pendingText={quickRun.pendingText}
+                cliReady={cliReady}
+                cliMissingHint={cliMissingHint}
+                quickRunBusy={quickRun.running}
+                sourceLabel={sourceLabel(p.source)}
+                onOpen={() => onOpen(p.name)}
+                onQuickAction={(act) => quickAction(p, act)}
+                onRemoveTracked={() => removeTracked.mutate(p.name)}
+                onOpenContainer={onOpenContainer}
+              />
+            ))}
+          </div>
+        </div>
       ) : (
         <div className="flex-1 overflow-auto p-4 pt-2">
           <div className="overflow-hidden rounded-card border border-edge bg-panel shadow-[var(--app-shadow)]">

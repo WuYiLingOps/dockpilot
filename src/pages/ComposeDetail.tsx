@@ -19,7 +19,7 @@ import { useT } from "../lib/i18n";
 import { activeConnection, useSettings } from "../lib/settings";
 import { copyText } from "../lib/clipboard";
 import { useComposeRun } from "../hooks/useComposeRun";
-import { projectState } from "./Compose";
+import { projectState } from "../components/compose/ComposeCard";
 import { OutputPanel } from "../components/compose/OutputPanel";
 import { withDragRegion } from "../lib/drag";
 import {

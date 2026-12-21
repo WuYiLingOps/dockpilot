@@ -428,6 +428,8 @@ volumes:
   // ---- 系统概览：host_stats（累计计数器每次采样递增）与 system_df ----
   let hostTick = 0;
   const hostCounters = { cpu: 0, sys: 0, net_rx: 0, net_tx: 0, blk_read: 0, blk_write: 0 };
+  /** 容器页卡片视图：逐容器累计计数器（containers_stats），键为容器 id */
+  const containerStatCounters = {};
   function hostStats() {
     hostTick++;
     // 累计值：每次采样叠加随机增量，前端差分后呈现波动的速率曲线
@@ -531,6 +533,41 @@ volumes:
           return delayed(info);
         case "list_containers":
           return delayed(containers);
+        case "containers_stats": {
+          // 逐容器累计计数器：每次采样递增随机增量，前端差分出波动速率
+          for (const c of containers.filter((x) => x.state === "running")) {
+            const ctr = (containerStatCounters[c.id] ??= {
+              cpu: 0,
+              sys: 0,
+              rx: 0,
+              tx: 0,
+            });
+            ctr.cpu += Math.floor((0.02 + Math.random() * 0.5) * 1e6);
+            ctr.sys += Math.floor(8 * 3e6);
+            ctr.rx += Math.floor(Math.random() * 90_000);
+            ctr.tx += Math.floor(Math.random() * 30_000);
+          }
+          return delayed(
+            containers
+              .filter((x) => x.state === "running")
+              .map((c) => {
+                const ctr = containerStatCounters[c.id] ?? { cpu: 0, sys: 0, rx: 0, tx: 0 };
+                const memUsage = 180 * 1024 * 1024 + Math.random() * 420 * 1024 * 1024;
+                const memLimit = 4 * 1024 * 1024 * 1024;
+                return {
+                  id: c.id,
+                  cpu_total: ctr.cpu,
+                  system_cpu: ctr.sys,
+                  online_cpus: 8,
+                  mem_usage: memUsage,
+                  mem_limit: memLimit,
+                  mem_percent: (memUsage / memLimit) * 100,
+                  net_rx: ctr.rx,
+                  net_tx: ctr.tx,
+                };
+              }),
+          );
+        }
         case "container_health": {
           const c = containers.find((x) => x.id === args.id);
           if (!c || !c.health || c.health === "none") {

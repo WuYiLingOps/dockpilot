@@ -4,7 +4,7 @@ use futures::future::join_all;
 use futures::StreamExt;
 
 use super::conn::{docker, CmdResult};
-use super::dto::{BuildCacheDto, DockerInfoDto, HostStatsDto, NamedSizeDto, SystemDfDto};
+use super::dto::{BuildCacheDto, ContainerStatSampleDto, DockerInfoDto, HostStatsDto, NamedSizeDto, SystemDfDto};
 use super::stats::{block_io, net_io};
 
 fn docker_host() -> String {
@@ -110,6 +110,67 @@ pub async fn host_stats() -> CmdResult<HostStatsDto> {
         out.block_write += write;
     }
     out.containers_running = list.len() as u64;
+    Ok(out)
+}
+
+/// 逐个采样全部运行中容器的 one-shot 资源统计；返回按容器拆分的累计计数器，
+/// CPU% 与网络速率由前端相邻两次采样差分计算（同 host_stats 口径）。
+/// 单容器采样失败静默跳过——统计是尽力而为的辅助信息，不因个别容器阻塞整页
+#[tauri::command]
+pub async fn containers_stats() -> CmdResult<Vec<ContainerStatSampleDto>> {
+    let d = docker().await?;
+    let list = d
+        .list_containers(Some(ListContainersOptions::<String> {
+            all: false,
+            ..Default::default()
+        }))
+        .await
+        .map_err(|e| crate::i18n::tr("err.runningContainersFailed", &[("err", &e.to_string())]))?;
+
+    let samples = join_all(list.iter().map(|c| {
+        let d = d.clone();
+        let id = c.id.clone().unwrap_or_default();
+        async move {
+            let mut s = d.stats(
+                &id,
+                Some(StatsOptions {
+                    stream: false,
+                    one_shot: true,
+                }),
+            );
+            let sample = s.next().await.map(|r| r.ok().map(|st| (id, st)));
+            sample.flatten()
+        }
+    }))
+    .await;
+
+    let mut out = Vec::new();
+    for item in samples.into_iter().flatten() {
+        let (id, s) = item;
+        let Some(cpu) = &s.cpu_stats else { continue };
+        let mem_usage = s.memory_stats.as_ref().and_then(|m| m.usage).unwrap_or(0);
+        let mem_limit = s.memory_stats.as_ref().and_then(|m| m.limit).unwrap_or(0);
+        let (rx, tx) = net_io(&s);
+        out.push(ContainerStatSampleDto {
+            id,
+            cpu_total: cpu
+                .cpu_usage
+                .as_ref()
+                .and_then(|u| u.total_usage)
+                .unwrap_or(0),
+            system_cpu: cpu.system_cpu_usage.unwrap_or(0),
+            online_cpus: u64::from(cpu.online_cpus.unwrap_or(1).max(1)),
+            mem_usage,
+            mem_limit,
+            mem_percent: if mem_limit > 0 {
+                (mem_usage as f64 / mem_limit as f64 * 100.0 * 100.0).round() / 100.0
+            } else {
+                0.0
+            },
+            net_rx: rx,
+            net_tx: tx,
+        });
+    }
     Ok(out)
 }
 

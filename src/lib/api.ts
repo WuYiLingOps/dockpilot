@@ -5,6 +5,7 @@ import type {
   ContainerDto,
   ContainerHealthDto,
   ContainerSpec,
+  ContainerStatSample,
   ContainerTop,
   ContainerUpdateSpec,
   DockerEventDto,
@@ -72,6 +73,9 @@ export const api = {
 
   /** 全部运行中容器的一次性资源采样聚合（累计值，速率由调用方差分） */
   hostStats: () => invoke<HostStatsDto>("host_stats"),
+
+  /** 逐个运行中容器的资源采样（累计值，CPU%/速率由调用方差分；容器页卡片视图用） */
+  containersStats: () => invoke<ContainerStatSample[]>("containers_stats"),
 
   /** docker system df：总量 + 树图明细 */
   systemDf: () => invoke<SystemDfDto>("system_df"),
