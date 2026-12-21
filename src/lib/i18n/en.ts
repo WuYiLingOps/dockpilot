@@ -571,6 +571,7 @@ export const en: Record<MsgKey, string> = {
   "img.viewList": "List",
   "img.viewCards": "Cards",
   "img.cardTagsBadge": "{n} tags",
+  "img.cardRun": "Run",
   "img.thId": "Image ID",
   "img.thSize": "Size",
   "img.thContainers": "Containers",

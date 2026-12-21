@@ -9,6 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { MoreVertical } from "lucide-react";
 import { api } from "../lib/api";
 import { actionPendingText, useContainerActions } from "../hooks/useContainerActions";
 import { useT } from "../lib/i18n";
@@ -30,6 +31,8 @@ import {
   Spinner,
   StateBadge,
 } from "../components/ui";
+import { MobileActionSheet } from "../components/MobileActionSheet";
+import { useIsAndroid } from "../lib/platform";
 
 type Tab = "overview" | "logs" | "terminal" | "process" | "files" | "inspect";
 
@@ -60,6 +63,8 @@ export function ContainerDetail({
   const [tab, setTab] = useState<Tab>("overview");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [updateOpen, setUpdateOpen] = useState(false);
+  const isAndroid = useIsAndroid();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const running = c?.state === "running";
   // 本容器生命周期操作进行中：按钮 icon/文案与状态徽标给即时反馈
@@ -72,6 +77,67 @@ export function ContainerDetail({
   useEffect(() => {
     if (!query.isLoading && !c) onBack();
   }, [query.isLoading, c, onBack]);
+
+  // 移动端 `⋯` 菜单：编辑配置 + 生命周期操作 + 删除
+  const menuItems = c
+    ? [
+        ...(running
+          ? [
+              {
+                key: "restart",
+                label: t("containers.actRestart"),
+                icon: RotateCw,
+                disabled: action.isPending,
+                onSelect: () => action.mutate({ id: c.id, act: "restart" }),
+              },
+              {
+                key: "pause",
+                label: t("containers.actPause"),
+                icon: Pause,
+                disabled: action.isPending,
+                onSelect: () => action.mutate({ id: c.id, act: "pause" }),
+              },
+            ]
+          : []),
+        ...(c.state === "paused"
+          ? [
+              {
+                key: "unpause",
+                label: t("containers.actUnpause"),
+                icon: Play,
+                disabled: action.isPending,
+                onSelect: () => action.mutate({ id: c.id, act: "unpause" }),
+              },
+            ]
+          : []),
+        ...(c.state === "restarting"
+          ? [
+              {
+                key: "stop",
+                label: t("containers.stopFromRestartLoop"),
+                icon: Square,
+                disabled: action.isPending,
+                onSelect: () => action.mutate({ id: c.id, act: "stop" }),
+              },
+            ]
+          : []),
+        {
+          key: "update",
+          label: t("cd.updateConfig"),
+          icon: Pencil,
+          disabled: action.isPending,
+          onSelect: () => setUpdateOpen(true),
+        },
+        {
+          key: "remove",
+          label: t("containers.actRemove"),
+          icon: Trash2,
+          danger: true,
+          disabled: remove.isPending,
+          onSelect: () => setConfirmDelete(true),
+        },
+      ]
+    : [];
 
   return (
     <>
@@ -111,7 +177,15 @@ export function ContainerDetail({
           <Spinner className="h-4 w-4" />
         )}
 
-        <div className="ml-auto mr-[8.25rem] flex shrink-0 items-center gap-1" data-no-drag>
+        {/* 移动端：全部操作收进 `⋯` 菜单（顶栏只留返回/标题/状态） */}
+        {isAndroid && c ? (
+          <div className="ml-auto flex shrink-0 items-center" data-no-drag>
+            <IconButton title={t("mobile.more")} onClick={() => setMenuOpen(true)}>
+              <MoreVertical size={18} />
+            </IconButton>
+          </div>
+        ) : (
+          <div className="ml-auto mr-[8.25rem] flex shrink-0 items-center gap-1" data-no-drag>
           {c && (c.state === "exited" || c.state === "created" || c.state === "dead") && (
             <Button
               variant="tinted"
@@ -191,16 +265,29 @@ export function ContainerDetail({
           >
             <Trash2 size={15} />
           </IconButton>
-        </div>
+          </div>
+        )}
       </div>
 
-      <div className="flex h-11 shrink-0 items-center border-b border-edge bg-panel px-4">
+      {/* Tab 栏：移动端横滑（shrink-0 防挤压），桌面自适应 */}
+      <div className="flex h-11 shrink-0 items-center border-b border-edge bg-panel px-4 mobile:overflow-x-auto mobile:px-3">
         <SegmentedControl
           options={TABS.map(({ key, labelKey }) => ({ key, label: t(labelKey) }))}
           value={tab}
           onChange={setTab}
         />
       </div>
+
+      {/* 移动端 `⋯` 操作菜单 */}
+      {isAndroid && c && (
+        <MobileActionSheet
+          open={menuOpen}
+          title={c.name}
+          subtitle={c.image}
+          items={menuItems}
+          onClose={() => setMenuOpen(false)}
+        />
+      )}
 
       <div className="min-h-0 flex-1">
         {tab === "overview" && c && (

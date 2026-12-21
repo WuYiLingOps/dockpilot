@@ -637,17 +637,20 @@ export function PageHeader({
   return (
     <div
       {...withDragRegion()}
-      className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-edge bg-panel py-1 pl-4 pr-0 mobile:py-2 mobile:pl-4 mobile:pr-4"
+      className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-edge bg-panel py-1 pl-4 pr-0 mobile:border-b-0 mobile:bg-canvas mobile:py-1 mobile:pl-4 mobile:pr-4"
     >
       <div className="flex min-w-0 items-baseline gap-2.5">
-        <h1 className="truncate text-[15px] font-semibold text-fg" title={title}>
+        <h1
+          className="truncate text-[15px] font-semibold text-fg mobile:text-[22px] mobile:font-bold mobile:leading-tight"
+          title={title}
+        >
           {title}
         </h1>
         {desc && <p className="hidden truncate text-xs text-fg3 md:block">{desc}</p>}
       </div>
       {children && (
         <div
-          className="mr-[8.25rem] flex max-w-full grow flex-wrap items-center justify-end gap-2 mobile:mr-0"
+          className="mr-[8.25rem] flex max-w-full grow flex-wrap items-center justify-end gap-2 mobile:mr-0 mobile:gap-1.5"
           data-no-drag
         >
           {children}

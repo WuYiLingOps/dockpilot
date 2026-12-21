@@ -291,3 +291,46 @@ html.window-square #root {
   height: 0;
 }
 
+/* ------------------------------------------------------------------ */
+/* 移动端设计 token（B1）：脱离桌面"紧凑薄卡片"观感，                   */
+/* 大圆角 / 卡片留白 / 加大字阶 / 触屏呼吸感                            */
+/* ------------------------------------------------------------------ */
+
+.platform-mobile {
+  /* 卡片视觉：16px 大圆角、无边框（靠色差分层）、柔和阴影 */
+  --m-card-radius: 16px;
+  --m-card-pad: 16px;
+  --m-card-gap: 12px;
+  /* 字阶：正文 15 / 次要 13 / 标题 20（桌面 13/11/15） */
+  --m-fs-body: 15px;
+  --m-fs-sub: 13px;
+  --m-fs-title: 20px;
+}
+
+/* 通用卡片升级：rounded-card 的元素在移动端整体换肤 */
+.platform-mobile .rounded-card {
+  border-radius: var(--m-card-radius);
+  border-color: transparent;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+.dark .platform-mobile .rounded-card,
+.platform-mobile.dark .rounded-card {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+/* 页面容器：去桌面式的"外框包卡片"双层感 */
+.platform-mobile .mobile-page-pad {
+  padding: 12px 16px calc(16px + var(--safe-bottom, 0px));
+}
+
+/* 触屏按压反馈（替代桌面 hover 的移动语言） */
+@media (prefers-reduced-motion: no-preference) {
+  .platform-mobile .mobile-pressable {
+    transition: transform 120ms ease, opacity 120ms ease;
+  }
+  .platform-mobile .mobile-pressable:active {
+    transform: scale(0.98);
+    opacity: 0.92;
+  }
+}
+

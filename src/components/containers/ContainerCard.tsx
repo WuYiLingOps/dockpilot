@@ -1,12 +1,13 @@
 import {
   Copy,
+  Layers,
   Pause,
   Play,
   RotateCw,
   Square,
   Trash2,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   HealthBadge,
   IconButton,
@@ -16,11 +17,22 @@ import {
   cn,
   statusColor,
 } from "../ui";
+import {
+  MobileActionSheet,
+  MobileCardMenuButton,
+  type MobileActionItem,
+} from "../MobileActionSheet";
 import { formatBytes, shortId, timeAgo } from "../../lib/format";
 import { actionPendingText } from "../../hooks/useContainerActions";
 import type { ContainerStats } from "../../hooks/useContainerStats";
 import { useT } from "../../lib/i18n";
+import { useIsAndroid } from "../../lib/platform";
 import type { ContainerDto } from "../../types/docker";
+
+/** 菜单 subtitle 的状态文案（复用 StateBadge 的文案映射） */
+function statusTextMobile(state: string, t: ReturnType<typeof useT>): string {
+  return t(`state.${state}` as Parameters<typeof t>[0]) || state;
+}
 
 /** 指标条填充色：默认 accent，≥80% 转警告，≥90% 转错误 */
 function meterTone(percent: number): string {
@@ -83,11 +95,206 @@ export function ContainerCard({
   onDelete: () => void;
 }) {
   const t = useT();
+  const isAndroid = useIsAndroid();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const spinIcon = (act: string, icon: ReactNode) =>
     isPending && pendingAct === act ? <Spinner className="h-3.5 w-3.5" /> : icon;
 
   const running = c.state === "running";
+
+  // 移动端 `⋯` 菜单项：主操作（启停）留按钮，次操作收进菜单
+  const menuItems: MobileActionItem[] = [];
+  if (running) {
+    menuItems.push(
+      {
+        key: "restart",
+        label: t("containers.actRestart"),
+        icon: RotateCw,
+        onSelect: () => onAction("restart"),
+      },
+      {
+        key: "pause",
+        label: t("containers.actPause"),
+        icon: Pause,
+        onSelect: () => onAction("pause"),
+      },
+    );
+  }
+  if (c.state === "paused") {
+    menuItems.push({
+      key: "unpause",
+      label: t("containers.actUnpause"),
+      icon: Play,
+      onSelect: () => onAction("unpause"),
+    });
+  }
+  if (c.state === "restarting") {
+    menuItems.push({
+      key: "stop",
+      label: t("containers.stopFromRestartLoop"),
+      icon: Square,
+      onSelect: () => onAction("stop"),
+    });
+  }
+  menuItems.push(
+    {
+      key: "clone",
+      label: t("containers.cloneTitle"),
+      icon: Copy,
+      onSelect: onClone,
+    },
+    {
+      key: "remove",
+      label: t("containers.actRemove"),
+      icon: Trash2,
+      danger: true,
+      onSelect: onDelete,
+    },
+  );
+
+  // 移动端主操作：运行中=停止，暂停=恢复，停止类=启动
+  const primaryAct = running
+    ? "stop"
+    : c.state === "paused"
+      ? "unpause"
+      : c.state === "exited" || c.state === "created" || c.state === "dead"
+        ? "start"
+        : null;
+
+  // ---------- 移动端卡片 ----------
+  if (isAndroid) {
+    return (
+      <>
+        <div
+          onClick={onOpen}
+          className={cn(
+            "mobile-pressable group relative flex cursor-pointer flex-col overflow-hidden rounded-card bg-panel",
+            isPending && "border-warn/40",
+          )}
+        >
+          {/* 左缘状态色条 */}
+          <span
+            aria-hidden
+            className={cn("absolute inset-y-0 left-0 w-1", statusColor(c.state))}
+          />
+
+          {/* 头部：名称大字 + ⋯ 菜单 */}
+          <div className="flex min-w-0 items-start gap-2 pl-4 pr-1.5 pt-3.5">
+            <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="truncate text-[17px] font-bold leading-tight text-fg" title={c.name}>
+                  {c.name}
+                </span>
+                {c.health && <HealthBadge health={c.health} />}
+              </div>
+              <div className="mt-1 flex min-w-0 items-center gap-2">
+                {isPending ? (
+                  <>
+                    <Spinner className="h-3 w-3 shrink-0" color="border-warn/60" />
+                    <span className="shrink-0 text-[13px] text-warn">
+                      {actionPendingText(pendingAct ?? "")}
+                    </span>
+                  </>
+                ) : (
+                  <StateBadge state={c.state} />
+                )}
+                {c.compose_project && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenProject();
+                    }}
+                    className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-medium leading-4 text-accent"
+                  >
+                    <Layers size={10} className="mr-0.5 inline" />
+                    {c.compose_project}
+                  </button>
+                )}
+              </div>
+            </div>
+            <MobileCardMenuButton onClick={() => setMenuOpen(true)} />
+          </div>
+
+          {/* 镜像 + 端口 */}
+          <div className="mt-2 min-w-0 pl-4 pr-4">
+            <div className="truncate font-mono text-[12px] text-fg3" title={c.image}>
+              {c.image}
+            </div>
+            <div className="mt-1.5">
+              <PortChips ports={c.ports} />
+            </div>
+          </div>
+
+          {/* 资源指标：字阶加大、轨道加粗 */}
+          {running && stats && (
+            <div className="mt-3 space-y-2 pl-4 pr-4">
+              <MeterRow
+                label="CPU"
+                value={stats.cpuPercent === null ? "…" : `${stats.cpuPercent.toFixed(0)}%`}
+                percent={stats.cpuPercent ?? 0}
+                pending={stats.cpuPercent === null}
+              />
+              <MeterRow
+                label={t("overview.mem")}
+                value={`${stats.memPercent.toFixed(0)}%`}
+                percent={stats.memPercent}
+                title={t("containers.cardMemTitle", {
+                  used: formatBytes(stats.memUsage),
+                  limit: formatBytes(stats.memLimit),
+                })}
+              />
+              <div className="h-4 text-[12px] tabular-nums text-fg3">
+                {stats.rxRate !== null && stats.txRate !== null
+                  ? t("containers.cardNet", {
+                      down: formatBytes(stats.rxRate),
+                      up: formatBytes(stats.txRate),
+                    })
+                  : ""}
+              </div>
+            </div>
+          )}
+
+          {/* 底部：主操作明确按钮 + 次要信息 */}
+          <div className="mt-3 flex items-center gap-2.5 px-4 pb-3.5">
+            {primaryAct && !isPending && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAction(primaryAct);
+                }}
+                className={cn(
+                  "flex h-10 items-center gap-1.5 rounded-xl px-4 text-[14px] font-semibold active:opacity-80",
+                  running ? "bg-panel2 text-fg" : "bg-accent text-on-accent",
+                )}
+              >
+                {running ? <Square size={15} /> : <Play size={15} />}
+                {running
+                  ? t("containers.actStop")
+                  : c.state === "paused"
+                    ? t("containers.actUnpause")
+                    : t("containers.actStart")}
+              </button>
+            )}
+            <div className="min-w-0 flex-1 truncate text-right font-mono text-[11px] text-fg3">
+              {shortId(c.id)} · {timeAgo(c.created)}
+            </div>
+          </div>
+        </div>
+
+        {/* ⋯ 操作菜单 */}
+        <MobileActionSheet
+          open={menuOpen}
+          title={c.name}
+          subtitle={`${statusTextMobile(c.state, t)} · ${c.image}`}
+          items={menuItems}
+          onClose={() => setMenuOpen(false)}
+        />
+      </>
+    );
+  }
 
   return (
     <div

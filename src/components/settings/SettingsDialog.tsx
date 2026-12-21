@@ -633,6 +633,7 @@ export function SettingsDialog({
           <div className="p-3 pb-2 mobile:w-44 mobile:shrink-0 mobile:pb-2 mobile:pt-[max(0.5rem,var(--safe-top,0px))]">
             <SearchInput value={search} onChange={setSearch} placeholder={t("settings.searchPlaceholder")} />
           </div>
+          <div className="mobile:relative">
           <nav
             className="flex-1 space-y-0.5 overflow-auto px-2 pb-3 mobile:flex mobile:min-h-11 mobile:flex-1 mobile:flex-row mobile:items-center mobile:gap-1 mobile:space-y-0 mobile:overflow-x-auto mobile:overflow-y-hidden mobile:px-2 mobile:pb-2 [&_button]:mobile:w-auto [&_button]:mobile:shrink-0 [&_button]:mobile:whitespace-nowrap"
             data-no-drag
@@ -663,6 +664,9 @@ export function SettingsDialog({
               </div>
             )}
           </nav>
+          {/* 右缘渐隐：提示 Tab 可横滑 */}
+          <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-8 bg-gradient-to-l from-panel to-transparent mobile:block" />
+          </div>
         </div>
 
         {/* 右侧：分类标题 + 内容 */}

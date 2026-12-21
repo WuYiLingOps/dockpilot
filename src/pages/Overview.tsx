@@ -114,12 +114,12 @@ function Card({
         className,
       )}
     >
-      <div className="flex shrink-0 items-center gap-1.5 border-b border-edge/60 px-4 py-2.5 text-[12px] font-medium text-fg2">
-        <Icon size={13} className="text-fg3" />
+      <div className="flex shrink-0 items-center gap-1.5 border-b border-edge/60 px-4 py-2.5 text-[12px] font-medium text-fg2 mobile:border-b-0 mobile:px-4 mobile:pb-0 mobile:pt-4 mobile:text-[13px]">
+        <Icon size={13} className="text-fg3 mobile:hidden" />
         {title}
         {extra && <div className="ml-auto flex items-center gap-2">{extra}</div>}
       </div>
-      <div className="min-w-0 flex-1 p-4 mobile:p-3">{children}</div>
+      <div className="min-w-0 flex-1 p-4 mobile:p-3 mobile:pt-3">{children}</div>
     </section>
   );
 }
@@ -840,9 +840,9 @@ export function Overview({
           <Spinner className="h-6 w-6" />
         </div>
       ) : (
-        <div className="flex flex-1 flex-col gap-3 overflow-auto p-4 pt-2 mobile:gap-2.5 mobile:p-3 mobile:pt-2">
+        <div className="flex flex-1 flex-col gap-3 overflow-auto p-4 pt-2 mobile:gap-3 mobile:p-4 mobile:pt-3">
           {/* 引擎状态条：关键项一行速览，完整信息在弹窗 */}
-          <section className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 rounded-card border border-edge bg-panel px-4 py-3 shadow-[var(--app-shadow)] mobile:gap-x-3 mobile:px-3 mobile:py-2.5">
+          <section className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 rounded-card border border-edge bg-panel px-4 py-3 shadow-[var(--app-shadow)] mobile:gap-x-3 mobile:gap-y-2.5 mobile:px-4 mobile:py-3.5">
             <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-fg2">
               <StatusDot
                 state={d ? "running" : info.isError ? "dead" : "created"}

@@ -159,10 +159,10 @@ export function MobileShell({
   return (
     <NavStackContext.Provider value={{ pushBack, popBack, stackDepth: backStack.length }}>
       <div className="flex h-full flex-col bg-canvas text-fg">
-        {/* 顶部栏：连接状态 + 刷新（安全区避让） */}
+                {/* 顶部栏：连接状态 + 刷新（安全区避让；移动端唯一全局栏） */}
         <header
-          className="flex shrink-0 items-center gap-2 border-b border-edge bg-panel px-3"
-          style={{ paddingTop: "var(--safe-top, 0px)" }}
+          className="flex shrink-0 items-center gap-2 bg-canvas px-4 pt-2 pb-1"
+          style={{ paddingTop: "calc(8px + var(--safe-top, 0px))" }}
         >
           <ConnectionChip
             onOpen={() => setConnOpen(true)}
@@ -178,7 +178,7 @@ export function MobileShell({
           <button
             type="button"
             onClick={onRefresh}
-            className="flex h-11 w-11 items-center justify-center rounded-btn text-fg2 active:bg-hover"
+            className="mobile-pressable flex h-11 w-11 items-center justify-center rounded-full text-fg2 active:bg-hover"
             aria-label={t("app.retryConnect")}
           >
             {refreshing ? <Spinner className="h-[18px] w-[18px]" /> : <RefreshCw size={20} strokeWidth={1.8} />}

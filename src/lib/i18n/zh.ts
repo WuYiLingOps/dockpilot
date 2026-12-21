@@ -555,6 +555,7 @@ export const zh = {
   "img.viewList": "列表",
   "img.viewCards": "卡片",
   "img.cardTagsBadge": "{n} 个标签",
+  "img.cardRun": "运行",
   "img.thId": "镜像 ID",
   "img.thSize": "大小",
   "img.thContainers": "容器引用",
