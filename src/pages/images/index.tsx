@@ -87,7 +87,7 @@ export function Images({
   const isAndroid = useIsAndroid();
   const { viewMode, switchViewMode } = useViewMode(
     "dockpilot.images.view",
-    settings?.images_default_view === "cards" || isAndroid ? "cards" : "list",
+    isAndroid ? "cards" : settings?.images_default_view === "cards" ? "cards" : "list",
   );
 
   // ---- 批量选择（按镜像 ID 记忆，随刷新剔除已消失的镜像） ----
@@ -348,8 +348,10 @@ export function Images({
             永不拆散，flex-wrap 只在组边界断行，小窗口下刷新按钮不会被孤立到单独一行；
             搜索框允许收缩（min-w-0），宽度不足时缩短自身而非把组内控件挤成多行 */}
         <div className="flex max-w-full flex-nowrap items-center gap-2">
+          {!isAndroid && (
           <SegmentedControl
             options={[
+
               {
                 key: "list",
                 label: t("img.viewList"),
@@ -364,6 +366,7 @@ export function Images({
             value={viewMode}
             onChange={switchViewMode}
           />
+          )}
           <div className="min-w-0 flex-1 md:flex-none">
             <SearchInput value={search} onChange={onSearch} className="w-full md:w-36" />
           </div>

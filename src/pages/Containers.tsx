@@ -77,7 +77,7 @@ export function Containers({
   // Android 无列表横向空间，默认卡片视图（用户手动切换后走会话覆盖）
   const { viewMode, switchViewMode } = useViewMode(
     VIEW_KEY,
-    settings?.containers_default_view === "cards" || isAndroid ? "cards" : "list",
+    isAndroid ? "cards" : settings?.containers_default_view === "cards" ? "cards" : "list",
   );
   // 卡片指标：仅卡片视图轮询（列表视图不产生统计开销）
   const stats = useContainerStats(viewMode === "cards");
@@ -150,8 +150,10 @@ export function Containers({
             flex-wrap 只在组边界断行，小窗口下刷新按钮不会被孤立到单独一行；
             搜索框允许收缩（min-w-0），宽度不足时缩短自身而非把组内控件挤成多行 */}
         <div className="flex max-w-full flex-nowrap items-center gap-2">
+          {!isAndroid && (
           <SegmentedControl
             options={[
+
               {
                 key: "list",
                 label: t("containers.viewList"),
@@ -166,6 +168,7 @@ export function Containers({
             value={viewMode}
             onChange={switchViewMode}
           />
+          )}
           <Select
             value={stateFilter}
             onChange={(e) => setStateFilter(e.target.value as typeof stateFilter)}

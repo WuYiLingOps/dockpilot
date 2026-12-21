@@ -83,7 +83,7 @@ export function Compose({
   const isAndroid = useIsAndroid();
   const { viewMode, switchViewMode } = useViewMode(
     VIEW_KEY,
-    settings?.compose_default_view === "cards" || isAndroid ? "cards" : "list",
+    isAndroid ? "cards" : settings?.compose_default_view === "cards" ? "cards" : "list",
   );
 
   const cli = useQuery({
@@ -140,8 +140,10 @@ export function Compose({
     <>
       <PageHeader title={t("nav.compose")} desc={t("compose.pageDesc", { n: projects.length })}>
         <div className="flex max-w-full flex-nowrap items-center gap-2">
+          {!isAndroid && (
           <SegmentedControl
             options={[
+
               {
                 key: "list",
                 label: t("compose.viewList"),
@@ -156,6 +158,7 @@ export function Compose({
             value={viewMode}
             onChange={switchViewMode}
           />
+          )}
           <div className="min-w-0 flex-1 md:flex-none">
             <SearchInput value={search} onChange={onSearch} className="w-full md:w-44" />
           </div>
