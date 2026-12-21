@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Container, Settings as SettingsIcon, TriangleAlert } from "lucide-react";
 import { Sidebar, type PageKey } from "./components/Sidebar";
+import { MobileShell } from "./components/MobileShell";
 import { WindowControls } from "./components/TitleBar";
 import { AppLogViewer } from "./components/AppLogViewer";
 import { ClosePromptDialog } from "./components/ClosePromptDialog";
@@ -22,7 +23,7 @@ import {
 } from "./components/settings/SettingsDialog";
 import { api } from "./lib/api";
 import { onOpenAppLogViewer } from "./lib/applog";
-import { useIsWindows } from "./lib/platform";
+import { useIsAndroid, useIsWindows } from "./lib/platform";
 import {
   activeConnection,
   useSettings,
@@ -145,6 +146,7 @@ export default function App() {
   const [connDlgOpen, setConnDlgOpen] = useState(false);
   const qc = useQueryClient();
   const isWindows = useIsWindows();
+  const isAndroid = useIsAndroid();
 
   useSettingsThemeSync();
   // 界面语言同步（内存 + 首帧缓存 + 后端上报），与主题同步并列
@@ -213,6 +215,106 @@ export default function App() {
     refetchInterval: 15000,
   });
 
+  // 页面内容（桌面与移动共享）：断连横幅/引导层只在桌面布局内叠放（移动端
+  // 由 MobileShell 的全屏内容区承接，main 内元素定位一致）
+  const pageContent = selectedId && (page === "containers" || page === "compose") ? (
+    <ContainerDetail id={selectedId} onBack={() => setSelectedId(null)} />
+  ) : page === "overview" ? (
+    <Overview onNavigate={navigate} />
+  ) : page === "containers" ? (
+    <Containers
+      onOpen={setSelectedId}
+      onOpenProject={(name) => {
+        setPage("compose");
+        setSelectedId(null);
+        setSelectedProject(name);
+      }}
+      search={search}
+      onSearch={setSearch}
+    />
+  ) : page === "images" ? (
+    <Images
+      search={search}
+      onSearch={setSearch}
+      onOpenContainer={(id) => {
+        setSelectedId(id);
+        setPage("containers");
+      }}
+    />
+  ) : page === "compose" && selectedProject ? (
+    <ComposeDetail
+      project={selectedProject}
+      onBack={() => setSelectedProject(null)}
+      onOpenContainer={setSelectedId}
+    />
+  ) : page === "compose" ? (
+    <Compose
+      onOpen={setSelectedProject}
+      search={search}
+      onSearch={setSearch}
+      onOpenContainer={(id) => {
+        setSelectedId(id);
+        setPage("containers");
+      }}
+    />
+  ) : page === "storage" ? (
+    <Storage
+      tab={storageTab}
+      onTab={setStorageTab}
+      onOpenCleanup={() => setPage("cleanup")}
+    />
+  ) : page === "cleanup" ? (
+    <Cleanup />
+  ) : (
+    // page 不会为 "settings"（设置已改为弹窗），此处兜底渲染概览
+    <Overview onNavigate={navigate} />
+  );
+
+  // Android：MobileShell 承载全部页面（顶部栏 + 底部导航 + 更多面板），
+  // 无 Sidebar/WindowControls/关闭询问弹窗（无窗口关闭语义）
+  if (isAndroid) {
+    return (
+      <div className="relative h-full bg-canvas text-fg">
+        <MobileShell
+          page={page}
+          onPage={(p) => {
+            setPage(p);
+            setSelectedId(null);
+            setSelectedProject(null);
+          }}
+          onOpenSettings={() => openSettings()}
+          onRefresh={() => void qc.invalidateQueries()}
+          refreshing={false}
+        >
+          {pageContent}
+          {info.isError && (
+            <DisconnectedOverlay
+              message={String(info.error)}
+              retrying={info.isFetching}
+              windows={false}
+              onRetry={() => {
+                const active = activeConnection(settings);
+                void api
+                  .switchConnection(active.id)
+                  .catch(() => {})
+                  .finally(() => void info.refetch());
+              }}
+              onManage={() => setConnDlgOpen(true)}
+            />
+          )}
+          <SyncBanners onManage={() => openSettings("sync")} />
+          <AppLogViewer open={logViewerOpen} onClose={() => setLogViewerOpen(false)} />
+        </MobileShell>
+        <ConnectionDialog open={connDlgOpen} onClose={() => setConnDlgOpen(false)} />
+        <SettingsDialog
+          open={settingsDlg.open}
+          initialCategory={settingsDlg.category}
+          onClose={() => setSettingsDlg({ open: false })}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="relative flex h-full bg-canvas text-fg">
       <WindowControls />
@@ -233,58 +335,7 @@ export default function App() {
         onOpenConnections={() => setConnDlgOpen(true)}
       />
       <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-        {selectedId && (page === "containers" || page === "compose") ? (
-          <ContainerDetail id={selectedId} onBack={() => setSelectedId(null)} />
-        ) : page === "overview" ? (
-          <Overview onNavigate={navigate} />
-        ) : page === "containers" ? (
-          <Containers
-            onOpen={setSelectedId}
-            onOpenProject={(name) => {
-              setPage("compose");
-              setSelectedId(null);
-              setSelectedProject(name);
-            }}
-            search={search}
-            onSearch={setSearch}
-          />
-        ) : page === "images" ? (
-          <Images
-            search={search}
-            onSearch={setSearch}
-            onOpenContainer={(id) => {
-              setSelectedId(id);
-              setPage("containers");
-            }}
-          />
-        ) : page === "compose" && selectedProject ? (
-          <ComposeDetail
-            project={selectedProject}
-            onBack={() => setSelectedProject(null)}
-            onOpenContainer={setSelectedId}
-          />
-        ) : page === "compose" ? (
-          <Compose
-            onOpen={setSelectedProject}
-            search={search}
-            onSearch={setSearch}
-            onOpenContainer={(id) => {
-              setSelectedId(id);
-              setPage("containers");
-            }}
-          />
-        ) : page === "storage" ? (
-          <Storage
-            tab={storageTab}
-            onTab={setStorageTab}
-            onOpenCleanup={() => setPage("cleanup")}
-          />
-        ) : page === "cleanup" ? (
-          <Cleanup />
-        ) : (
-          // page 不会为 "settings"（设置已改为弹窗），此处兜底渲染概览
-          <Overview onNavigate={navigate} />
-        )}
+        {pageContent}
         {lastCrash.data && !crashDismissed && (
           <CrashBanner
             info={lastCrash.data}

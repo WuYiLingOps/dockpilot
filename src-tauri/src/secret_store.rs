@@ -1,9 +1,14 @@
 //! registry 凭据等敏感信息的本地存储。
 //!
-//! 优先写入系统钥匙串（macOS Keychain / Windows 凭据管理器 / Linux Secret Service）；
+//! 桌面端优先写入系统钥匙串（macOS Keychain / Windows 凭据管理器 / Linux Secret Service）；
 //! 无钥匙串环境（无桌面的 Linux 等）自动回退到机器绑定的 AES-256-GCM 加密文件
 //! （`app_config_dir()/secrets.bin`），密钥由 machine-id 经 SHA-256 派生。
 //! 回退属于混淆级防护：可防同机其他普通用户直读，不防本用户与 root，换机/重装后不可解密。
+//!
+//! Android 无可用钥匙串实现（keyring crate 落内存 mock 不持久化），凭据一律走
+//! 加密文件后端；主密钥为随机 32 字节，由 AndroidKeyStore 持有的 AES 密钥包装后
+//! 落 `app_data_dir()/secrets.key`（密文），`init_master_key` 在启动时解包进进程缓存
+//! （包装密钥不可导出，卸载/清除数据后凭据失效属预期）。
 //!
 //! 实际落点由调用方记录（RegistryProfile.secret_backend），读取时按记录直取，不做猜测。
 
@@ -15,16 +20,19 @@ use aes_gcm::{Aes256Gcm, Nonce};
 use base64::engine::general_purpose::STANDARD as B64;
 use base64::Engine;
 use serde::{Deserialize, Serialize};
+#[cfg(not(target_os = "android"))]
 use sha2::{Digest, Sha256};
+#[cfg(target_os = "android")]
+use std::sync::OnceLock;
 use tauri::Manager;
 
 /// 凭据实际存储位置
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum SecretBackend {
-    /// 系统钥匙串
+    /// 系统钥匙串（仅桌面）
     Keyring,
-    /// 机器绑定加密文件（回退）
+    /// 机器绑定加密文件（回退 / Android 唯一后端）
     File,
 }
 
@@ -45,7 +53,8 @@ impl SecretBackend {
     }
 }
 
-/// keyring 条目：同一 service 下按 key_id（如 `registry/{uuid}`）隔离
+/// keyring 条目：同一 service 下按 key_id（如 `registry/{uuid}`）隔离（仅桌面）
+#[cfg(not(target_os = "android"))]
 const KEYRING_SERVICE: &str = "com.dockpilot.app";
 
 // ---------------------------------------------------------------------------
@@ -58,7 +67,15 @@ pub fn config_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
         .map_err(|e| crate::i18n::tr("err.config_dir_failed", &[("err", &e.to_string())]))
 }
 
-/// 保存密钥：优先钥匙串，失败自动落加密文件，返回实际落点
+/// 保存密钥：桌面优先钥匙串，失败自动落加密文件；Android 无钥匙串，直接落加密文件。
+/// 返回实际落点
+#[cfg(target_os = "android")]
+pub fn save_secret(dir: &Path, key_id: &str, secret: &str) -> Result<SecretBackend, String> {
+    save_file(dir, key_id, secret)?;
+    Ok(SecretBackend::File)
+}
+
+#[cfg(not(target_os = "android"))]
 pub fn save_secret(dir: &Path, key_id: &str, secret: &str) -> Result<SecretBackend, String> {
     match save_keyring(key_id, secret) {
         Ok(()) => Ok(SecretBackend::Keyring),
@@ -70,7 +87,20 @@ pub fn save_secret(dir: &Path, key_id: &str, secret: &str) -> Result<SecretBacke
     }
 }
 
-/// 读取密钥（按记录的存储位置）；不存在返回 None
+/// 读取密钥（按记录的存储位置）；不存在返回 None。
+/// Android 上 keyring 历史值软兜底为文件后端（keyring crate 无 Android 实现，
+/// 历史记录不可能真实落过钥匙串）
+#[cfg(target_os = "android")]
+pub fn load_secret(
+    dir: &Path,
+    key_id: &str,
+    backend: SecretBackend,
+) -> Result<Option<String>, String> {
+    let _ = backend;
+    load_file(dir, key_id)
+}
+
+#[cfg(not(target_os = "android"))]
 pub fn load_secret(
     dir: &Path,
     key_id: &str,
@@ -83,6 +113,14 @@ pub fn load_secret(
 }
 
 /// 删除密钥：尽力而为，条目不存在视为成功
+#[cfg(target_os = "android")]
+pub fn delete_secret(dir: &Path, key_id: &str, backend: SecretBackend) -> Result<(), String> {
+    let _ = backend;
+    delete_file(dir, key_id)
+}
+
+/// 删除密钥：尽力而为，条目不存在视为成功
+#[cfg(not(target_os = "android"))]
 pub fn delete_secret(dir: &Path, key_id: &str, backend: SecretBackend) -> Result<(), String> {
     let r = match backend {
         SecretBackend::Keyring => delete_keyring(key_id),
@@ -150,20 +188,23 @@ fn others(prefer: SecretBackend) -> (SecretBackend, SecretBackend) {
 }
 
 // ---------------------------------------------------------------------------
-// keyring 后端
+// keyring 后端（仅桌面：Android 无可用实现，函数整体不编译）
 // ---------------------------------------------------------------------------
 
+#[cfg(not(target_os = "android"))]
 fn keyring_entry(key_id: &str) -> Result<keyring::Entry, String> {
     keyring::Entry::new(KEYRING_SERVICE, key_id)
         .map_err(|e| crate::i18n::tr("err.keyringEntryCreateFailed", &[("err", &e.to_string())]))
 }
 
+#[cfg(not(target_os = "android"))]
 fn save_keyring(key_id: &str, secret: &str) -> Result<(), String> {
     keyring_entry(key_id)?
         .set_password(secret)
         .map_err(|e| crate::i18n::tr("err.keyringWriteFailed", &[("err", &e.to_string())]))
 }
 
+#[cfg(not(target_os = "android"))]
 fn load_keyring(key_id: &str) -> Result<Option<String>, String> {
     match keyring_entry(key_id)?.get_password() {
         Ok(p) => Ok(Some(p)),
@@ -175,6 +216,7 @@ fn load_keyring(key_id: &str) -> Result<Option<String>, String> {
     }
 }
 
+#[cfg(not(target_os = "android"))]
 fn delete_keyring(key_id: &str) -> Result<(), String> {
     match keyring_entry(key_id)?.delete_credential() {
         Ok(()) => Ok(()),
@@ -210,14 +252,96 @@ fn vault_path(dir: &Path) -> PathBuf {
     dir.join("secrets.bin")
 }
 
-/// 密钥派生：machine-id + 固定盐 → SHA-256（32 字节 AES-256 key）
+/// Android 主密钥进程缓存：init_master_key 在 setup 时安装（启动最先执行的
+/// 代码路径之一，早于任何凭据读写）
+#[cfg(target_os = "android")]
+static MASTER_KEY: OnceLock<[u8; 32]> = OnceLock::new();
+
+/// Android 主密钥文件：app_data_dir()/secrets.key（Keystore 包装密文）。
+/// 内容格式：base64(iv ‖ AES-256-GCM(随机 32 字节主密钥))；包装密钥持有于
+/// AndroidKeyStore（不可导出），密文失去 Keystore 即不可解——应用卸载/清除
+/// 数据后凭据失效属预期行为（桌面换机不可解密的移动端对应语义）
+#[cfg(target_os = "android")]
+const MASTER_KEY_FILE: &str = "secrets.key";
+
+/// 初始化主密钥来源。桌面按 machine-uid 现场派生（无状态，无需初始化）；
+/// Android 加载（或首建）Keystore 包装的随机主密钥进进程缓存，
+/// 必须早于任何凭据读写调用（bridge 插件须先注册完成）
+#[cfg(target_os = "android")]
+pub fn init_master_key(app: &tauri::AppHandle) -> Result<(), String> {
+    use tauri::Manager;
+
+    let dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| crate::i18n::tr("err.config_dir_failed", &[("err", &e.to_string())]))?;
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| crate::i18n::tr("err.config_mkdir_failed", &[("err", &e.to_string())]))?;
+    let path = dir.join(MASTER_KEY_FILE);
+    // 包装/解包经 Android 桥接插件（同步调用：setup 阶段在主线程，
+    // Kotlin 侧 Keystore 操作毫秒级，无需异步）
+    let key: [u8; 32] =
+        match std::fs::read(&path) {
+            Ok(bytes) => {
+                let wrapped = String::from_utf8(bytes)
+                    .map_err(|_| crate::i18n::t("err.masterKeyCorrupted").to_string())?;
+                let plain = tauri::async_runtime::block_on(
+                    crate::android_bridge::unwrap_master_key(app, wrapped.trim()),
+                )?;
+                B64.decode(plain.trim())
+                    .ok()
+                    .and_then(|raw| raw.try_into().ok())
+                    .ok_or_else(|| crate::i18n::t("err.masterKeyCorrupted").to_string())?
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                let key: [u8; 32] = rand_bytes();
+                let wrapped = tauri::async_runtime::block_on(
+                    crate::android_bridge::wrap_master_key(app, &B64.encode(key)),
+                )?;
+                std::fs::write(&path, wrapped).map_err(|e| {
+                    crate::i18n::tr("err.keyFileWriteFailed", &[("err", &e.to_string())])
+                })?;
+                key
+            }
+            Err(e) => {
+                return Err(crate::i18n::tr(
+                    "err.keyFileReadFailed",
+                    &[("err", &e.to_string())],
+                ))
+            }
+        };
+    MASTER_KEY
+        .set(key)
+        .map_err(|_| crate::i18n::t("err.masterKeyAlreadyInit").to_string())
+}
+
+#[cfg(target_os = "android")]
+fn rand_bytes() -> [u8; 32] {
+    use aes_gcm::aead::rand_core::RngCore;
+    let mut b = [0u8; 32];
+    OsRng.fill_bytes(&mut b);
+    b
+}
+
+/// 密钥派生：桌面 machine-id + 固定盐 → SHA-256（32 字节 AES-256 key）；
+/// Android 直接使用 init_master_key 安装的随机主密钥
 fn derive_key() -> Result<[u8; 32], String> {
-    let uid = machine_uid::get()
-        .map_err(|e| crate::i18n::tr("err.machineUidFailed", &[("err", &e.to_string())]))?;
-    let mut hasher = Sha256::new();
-    hasher.update(b"dockpilot-v1:secret-store:");
-    hasher.update(uid.as_bytes());
-    Ok(hasher.finalize().into())
+    #[cfg(target_os = "android")]
+    {
+        MASTER_KEY
+            .get()
+            .copied()
+            .ok_or_else(|| crate::i18n::t("err.masterKeyNotInit").to_string())
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let uid = machine_uid::get()
+            .map_err(|e| crate::i18n::tr("err.machineUidFailed", &[("err", &e.to_string())]))?;
+        let mut hasher = Sha256::new();
+        hasher.update(b"dockpilot-v1:secret-store:");
+        hasher.update(uid.as_bytes());
+        Ok(hasher.finalize().into())
+    }
 }
 
 fn load_vault(dir: &Path) -> Result<VaultFile, String> {
@@ -396,9 +520,10 @@ mod tests {
         std::fs::remove_dir_all(&dir).ok();
     }
 
-    /// 依赖系统钥匙串的用例：CI/无桌面环境无 Secret Service，默认忽略
+    /// 依赖系统钥匙串的用例：CI/无桌面环境无 Secret Service，默认忽略。
+    /// keyring 后端仅桌面编译，Android 目标下整个用例不生成
     #[test]
-    #[ignore]
+    #[cfg_attr(target_os = "android", ignore)]
     fn keyring_backend_roundtrip() {
         save_keyring("registry/test-rt", "v").unwrap();
         assert_eq!(
@@ -411,6 +536,7 @@ mod tests {
 
     /// 自动回退策略：无钥匙串环境应自动落到 file
     #[test]
+    #[cfg_attr(target_os = "android", ignore)]
     fn save_secret_falls_back_without_keyring() {
         let dir = tempdir();
         // 有钥匙串的平台返回 Keyring；无钥匙串平台自动落 File，二者都合法

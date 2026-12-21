@@ -156,12 +156,12 @@ fn trim(s: &[u8]) -> String {
 
 /// 本模块的读写/重启命令面向 Linux 本机 Docker（/etc/docker/daemon.json + pkexec/systemctl），
 /// Windows 版不支持本地 daemon 管理（UI 亦隐藏入口，此处双保险）
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "android"))]
 fn unsupported_platform() -> CmdResult<()> {
     Err(crate::i18n::t("err.linuxOnly").to_string())
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "android")))]
 fn unsupported_platform() -> CmdResult<()> {
     Ok(())
 }
@@ -341,10 +341,8 @@ pub async fn test_mirror(url: String) -> CmdResult<u64> {
 
     static CLIENT: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
     let client = CLIENT.get_or_init(|| {
-        reqwest::Client::builder()
-            .timeout(Duration::from_secs(4))
-            .user_agent("DockPilot")
-            .build()
+        // 统一 TLS 基线（rustls-no-provider + ring + webpki 根证书）
+        crate::http_client::build_with(Some(Duration::from_secs(4)), Some("DockPilot"), false)
             .expect("构建 HTTP 客户端失败")
     });
 

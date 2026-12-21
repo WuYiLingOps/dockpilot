@@ -5,10 +5,12 @@
 //! 更新应用方式按发行形态分派（detect_distribution_form）：deb 经 pkexec 提权安装、
 //! NSIS 被动安装，Windows 便携版原位替换自身后拉起新版本（见 install_app_update）。
 
+#[cfg(not(target_os = "android"))]
 use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
+#[cfg(not(target_os = "android"))]
 use tauri::Manager;
 
 use crate::docker::conn::CmdResult;
@@ -16,16 +18,12 @@ use crate::docker::conn::CmdResult;
 const RELEASES_LATEST_URL: &str =
     "https://api.github.com/repos/WuYiLingOps/dockpilot/releases/latest";
 /// release 附件的下载链接前缀（download 命令的纵深防御：只接受本仓库附件）
+#[cfg(not(target_os = "android"))]
 const DOWNLOAD_URL_PREFIX: &str = "https://github.com/WuYiLingOps/dockpilot/releases/download/";
 
 fn http_client() -> &'static reqwest::Client {
-    static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
-    CLIENT.get_or_init(|| {
-        reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(15))
-            .build()
-            .expect("构建 HTTP 客户端失败")
-    })
+    // 统一 TLS 基线（rustls-no-provider + ring + webpki 根证书），见 http_client 模块
+    crate::http_client::shared()
 }
 
 /// 请求失败的完整原因链（reqwest 的 Display 不含底层 source，
@@ -352,10 +350,13 @@ pub async fn check_update() -> CmdResult<UpdateCheckDto> {
 
 /// 下载专用客户端：不能沿用检查用的 15s 总超时（大文件会中途夭折），
 /// 只限制连接与单次读超时，总时长由用户网络决定。
+#[cfg(not(target_os = "android"))]
 fn dl_client() -> &'static reqwest::Client {
     static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
     CLIENT.get_or_init(|| {
+        // 大文件下载：无整体超时，仅连接/读超时；TLS 基线与共享客户端一致
         reqwest::Client::builder()
+            .tls_backend_preconfigured(crate::http_client::tls_config_for(false))
             .connect_timeout(std::time::Duration::from_secs(15))
             .read_timeout(std::time::Duration::from_secs(30))
             .build()
@@ -364,6 +365,7 @@ fn dl_client() -> &'static reqwest::Client {
 }
 
 /// 安装包落盘目录：app_cache_dir()/updates（可随时重下，不占用户文档空间）
+#[cfg(not(target_os = "android"))]
 fn updates_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
     let dir = app
         .path()
@@ -377,6 +379,7 @@ fn updates_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
 /// .part 残片都在此清理——Windows 安装器运行期间更新包文件被系统锁定，
 /// 只能等装完重启后的新进程（本函数）删除；Linux 虽已替换即删，此处再兜底一次。
 /// Windows 便携版自替换改名的 <exe>.old 残留也在此清理。
+#[cfg(not(target_os = "android"))]
 pub fn cleanup_updates_dir(app: &tauri::AppHandle) {
     let dir = match updates_dir(app) {
         Ok(dir) => dir,
@@ -419,10 +422,11 @@ fn cleanup_old_exe() {
 }
 
 /// 非 Windows 平台无便携版 .old 残留，空实现（cleanup_updates_dir 跨平台调用）
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "android")))]
 fn cleanup_old_exe() {}
 
 /// 删除目录内的全部文件（不动子目录；目录不存在时为空操作）。单独抽出便于单测。
+#[cfg(not(target_os = "android"))]
 fn remove_dir_files(dir: &std::path::Path) {
     let entries = match std::fs::read_dir(dir) {
         Ok(entries) => entries,
@@ -455,6 +459,7 @@ fn remove_dir_files(dir: &std::path::Path) {
 }
 
 /// 下载前清空更新目录中的旧安装包（只删文件，不动目录本身）
+#[cfg(not(target_os = "android"))]
 async fn clean_updates_dir(dir: &std::path::Path) -> CmdResult<()> {
     tokio::fs::create_dir_all(dir)
         .await
@@ -483,85 +488,94 @@ pub async fn download_app_update(
     url: String,
     on_progress: Channel<DownloadProgress>,
 ) -> CmdResult<String> {
-    if !url.starts_with(DOWNLOAD_URL_PREFIX) {
-        return Err(crate::i18n::t("err.downloadUrlInvalid").into());
+    // Android 无应用自更新（APK 升级走 GitHub Releases 重新安装）
+    #[cfg(target_os = "android")]
+    {
+        let _ = (app, url, on_progress);
+        Err(crate::i18n::t("err.updateNotSupportedAndroid").into())
     }
-    let file_name = url.rsplit('/').next().unwrap_or_default().to_string();
-    if file_name.is_empty() || file_name.contains("..") {
-        return Err(crate::i18n::t("err.downloadFileNameInvalid").into());
-    }
-    log::info!(
-        "{}",
-        crate::i18n::tr("log.downloadStart", &[("file", &file_name)])
-    );
+    #[cfg(not(target_os = "android"))]
+    {
+        if !url.starts_with(DOWNLOAD_URL_PREFIX) {
+            return Err(crate::i18n::t("err.downloadUrlInvalid").into());
+        }
+        let file_name = url.rsplit('/').next().unwrap_or_default().to_string();
+        if file_name.is_empty() || file_name.contains("..") {
+            return Err(crate::i18n::t("err.downloadFileNameInvalid").into());
+        }
+        log::info!(
+            "{}",
+            crate::i18n::tr("log.downloadStart", &[("file", &file_name)])
+        );
 
-    let dir = updates_dir(&app)?;
-    clean_updates_dir(&dir).await?;
-    let dest = dir.join(&file_name);
-    let part = dir.join(format!("{file_name}.part"));
+        let dir = updates_dir(&app)?;
+        clean_updates_dir(&dir).await?;
+        let dest = dir.join(&file_name);
+        let part = dir.join(format!("{file_name}.part"));
 
-    let res =
-        dl_client().get(&url).send().await.map_err(|e| {
+        let res = dl_client().get(&url).send().await.map_err(|e| {
             crate::i18n::tr("err.downloadNetworkFailed", &[("err", &err_chain(&e))])
         })?;
-    let status = res.status();
-    if !status.is_success() {
-        return Err(crate::i18n::tr(
-            "err.downloadBadStatus",
-            &[("status", &status.to_string())],
-        ));
-    }
-    let total = res.content_length().unwrap_or(0);
+        let status = res.status();
+        if !status.is_success() {
+            return Err(crate::i18n::tr(
+                "err.downloadBadStatus",
+                &[("status", &status.to_string())],
+            ));
+        }
+        let total = res.content_length().unwrap_or(0);
 
-    use tokio::io::AsyncWriteExt;
-    let mut file = tokio::fs::File::create(&part)
-        .await
-        .map_err(|e| crate::i18n::tr("err.downloadTmpCreateFailed", &[("err", &e.to_string())]))?;
-    let mut res = res;
-    let mut downloaded: u64 = 0;
-    let mut last_emit: u64 = 0;
-    loop {
-        match res.chunk().await {
-            Ok(Some(chunk)) => {
-                if file.write_all(&chunk).await.is_err() {
+        use tokio::io::AsyncWriteExt;
+        let mut file = tokio::fs::File::create(&part).await.map_err(|e| {
+            crate::i18n::tr("err.downloadTmpCreateFailed", &[("err", &e.to_string())])
+        })?;
+        let mut res = res;
+        let mut downloaded: u64 = 0;
+        let mut last_emit: u64 = 0;
+        loop {
+            match res.chunk().await {
+                Ok(Some(chunk)) => {
+                    if file.write_all(&chunk).await.is_err() {
+                        let _ = tokio::fs::remove_file(&part).await;
+                        return Err(crate::i18n::t("err.downloadWriteFailed").into());
+                    }
+                    downloaded += chunk.len() as u64;
+                    // 每 128KB 推一次进度，避免高频 IPC 刷屏
+                    if downloaded - last_emit >= 128 * 1024 {
+                        last_emit = downloaded;
+                        let _ = on_progress.send(DownloadProgress { downloaded, total });
+                    }
+                }
+                Ok(None) => break,
+                Err(e) => {
                     let _ = tokio::fs::remove_file(&part).await;
-                    return Err(crate::i18n::t("err.downloadWriteFailed").into());
+                    return Err(crate::i18n::tr(
+                        "err.downloadNetworkFailed",
+                        &[("err", &err_chain(&e))],
+                    ));
                 }
-                downloaded += chunk.len() as u64;
-                // 每 128KB 推一次进度，避免高频 IPC 刷屏
-                if downloaded - last_emit >= 128 * 1024 {
-                    last_emit = downloaded;
-                    let _ = on_progress.send(DownloadProgress { downloaded, total });
-                }
-            }
-            Ok(None) => break,
-            Err(e) => {
-                let _ = tokio::fs::remove_file(&part).await;
-                return Err(crate::i18n::tr(
-                    "err.downloadNetworkFailed",
-                    &[("err", &err_chain(&e))],
-                ));
             }
         }
+        if file.flush().await.is_err() {
+            let _ = tokio::fs::remove_file(&part).await;
+            return Err(crate::i18n::t("err.downloadWriteFailed").into());
+        }
+        drop(file);
+        // .part → 正式名：保证 open 命令拿到的必然是完整文件
+        tokio::fs::rename(&part, &dest)
+            .await
+            .map_err(|e| crate::i18n::tr("err.downloadSaveFailed", &[("err", &e.to_string())]))?;
+        let _ = on_progress.send(DownloadProgress { downloaded, total });
+        log::info!(
+            "{}",
+            crate::i18n::tr("log.downloadDone", &[("path", &dest.display().to_string())])
+        );
+        Ok(dest.to_string_lossy().into_owned())
     }
-    if file.flush().await.is_err() {
-        let _ = tokio::fs::remove_file(&part).await;
-        return Err(crate::i18n::t("err.downloadWriteFailed").into());
-    }
-    drop(file);
-    // .part → 正式名：保证 open 命令拿到的必然是完整文件
-    tokio::fs::rename(&part, &dest)
-        .await
-        .map_err(|e| crate::i18n::tr("err.downloadSaveFailed", &[("err", &e.to_string())]))?;
-    let _ = on_progress.send(DownloadProgress { downloaded, total });
-    log::info!(
-        "{}",
-        crate::i18n::tr("log.downloadDone", &[("path", &dest.display().to_string())])
-    );
-    Ok(dest.to_string_lossy().into_owned())
 }
 
 /// 校验待打开/安装的安装包路径：必须存在且位于 updates 目录内（canonicalize 防路径穿越）
+#[cfg(not(target_os = "android"))]
 fn validate_installer_path(
     app: &tauri::AppHandle,
     path: &str,
@@ -584,25 +598,34 @@ fn validate_installer_path(
 /// 自动更新失败时的兜底出口；便携版没有系统安装器，返回手动替换指引。
 #[tauri::command]
 pub async fn open_downloaded_update(app: tauri::AppHandle, path: String) -> CmdResult<()> {
-    let target = validate_installer_path(&app, &path)?;
-    if matches!(detect_distribution_form(), DistributionForm::Portable) {
-        // 直接打开 exe 会被单实例机制送回当前进程，没有意义；给出替换指引
-        return Err(crate::i18n::tr(
-            "diag.portableManualReplace",
-            &[("path", &target.display().to_string())],
-        ));
+    // Android 无安装器概念（APK 直装由系统包管理器处理）
+    #[cfg(target_os = "android")]
+    {
+        let _ = (app, path);
+        Err(crate::i18n::t("err.updateNotSupportedAndroid").into())
     }
-    log::info!(
-        "{}",
-        crate::i18n::tr(
-            "log.installerLaunched",
-            &[("path", &target.display().to_string())]
-        )
-    );
-    tauri_plugin_opener::OpenerExt::opener(&app)
-        .open_path(target.to_string_lossy(), None::<&str>)
-        .map_err(|e| crate::i18n::tr("err.openInstallerFailed", &[("err", &e.to_string())]))?;
-    Ok(())
+    #[cfg(not(target_os = "android"))]
+    {
+        let target = validate_installer_path(&app, &path)?;
+        if matches!(detect_distribution_form(), DistributionForm::Portable) {
+            // 直接打开 exe 会被单实例机制送回当前进程，没有意义；给出替换指引
+            return Err(crate::i18n::tr(
+                "diag.portableManualReplace",
+                &[("path", &target.display().to_string())],
+            ));
+        }
+        log::info!(
+            "{}",
+            crate::i18n::tr(
+                "log.installerLaunched",
+                &[("path", &target.display().to_string())]
+            )
+        );
+        tauri_plugin_opener::OpenerExt::opener(&app)
+            .open_path(target.to_string_lossy(), None::<&str>)
+            .map_err(|e| crate::i18n::tr("err.openInstallerFailed", &[("err", &e.to_string())]))?;
+        Ok(())
+    }
 }
 
 /// 自动应用已下载的更新包（按发行形态分派）：
@@ -612,48 +635,58 @@ pub async fn open_downloaded_update(app: tauri::AppHandle, path: String) -> CmdR
 /// 失败或取消时可退回「打开更新包」（便携版返回手动替换指引）。
 #[tauri::command]
 pub async fn install_app_update(app: tauri::AppHandle, path: String) -> CmdResult<()> {
-    let target = validate_installer_path(&app, &path)?;
-    let form = detect_distribution_form();
-    log::info!(
-        "{}",
-        crate::i18n::tr(
-            "log.installStart",
-            &[
-                ("form", &format!("{form:?}")),
-                ("path", &target.display().to_string()),
-            ],
-        )
-    );
-
-    #[cfg(target_os = "windows")]
+    // Android 无自动安装（升级走 GitHub Releases 重新安装 APK）
+    #[cfg(target_os = "android")]
     {
-        match form {
-            DistributionForm::Portable => install_portable_update(&target).await,
-            DistributionForm::NsisInstaller => {
-                std::process::Command::new(&target)
-                    // NSIS 被动模式：只显示进度不询问，自动关闭运行中的应用，装完默认重启
-                    .arg("/P")
-                    .spawn()
-                    .map_err(|e| {
-                        crate::i18n::tr("err.startInstallerFailed", &[("err", &e.to_string())])
-                    })?;
-                Ok(())
-            }
-            _ => Err(crate::i18n::t("err.unknownForm").into()),
-        }
+        let _ = (app, path);
+        Err(crate::i18n::t("err.updateNotSupportedAndroid").into())
     }
-
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(not(target_os = "android"))]
     {
-        match form {
-            DistributionForm::Deb => install_deb_update(&app, &target).await,
-            _ => Err(crate::i18n::t("err.formPlatformMismatch").into()),
+        let target = validate_installer_path(&app, &path)?;
+        let form = detect_distribution_form();
+        log::info!(
+            "{}",
+            crate::i18n::tr(
+                "log.installStart",
+                &[
+                    ("form", &format!("{form:?}")),
+                    ("path", &target.display().to_string()),
+                ],
+            )
+        );
+
+        #[cfg(target_os = "windows")]
+        {
+            match form {
+                DistributionForm::Portable => install_portable_update(&target).await,
+                DistributionForm::NsisInstaller => {
+                    std::process::Command::new(&target)
+                        // NSIS 被动模式：只显示进度不询问，自动关闭运行中的应用，装完默认重启
+                        .arg("/P")
+                        .spawn()
+                        .map_err(|e| {
+                            crate::i18n::tr("err.startInstallerFailed", &[("err", &e.to_string())])
+                        })?;
+                    Ok(())
+                }
+                _ => Err(crate::i18n::t("err.unknownForm").into()),
+            }
+        }
+
+        #[cfg(not(target_os = "windows"))]
+        {
+            match form {
+                DistributionForm::Deb => install_deb_update(&app, &target).await,
+                _ => Err(crate::i18n::t("err.formPlatformMismatch").into()),
+            }
         }
     }
 }
 
 /// deb 安装路径：pkexec 提权 dpkg -i（弹系统授权框），成功后删更新包并重启应用
 #[cfg(not(target_os = "windows"))]
+#[cfg(not(target_os = "android"))]
 async fn install_deb_update(app: &tauri::AppHandle, target: &std::path::Path) -> CmdResult<()> {
     // 授权等待 + dpkg 安装全程；用户迟迟不输密码时以超时兜底
     let output = tokio::time::timeout(

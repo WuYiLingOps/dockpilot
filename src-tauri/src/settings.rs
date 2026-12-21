@@ -258,23 +258,51 @@ pub fn now_secs() -> i64 {
         .unwrap_or(0)
 }
 
+/// 运行平台参数：migrate/sanitize 的平台相关分支据此分流（纯函数便于单测）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Platform {
+    Desktop,
+    Android,
+}
+
+impl Platform {
+    /// 当前编译目标的平台（运行时唯一会传入的值；测试可传另一变体覆盖分支）
+    pub fn current() -> Self {
+        if cfg!(target_os = "android") {
+            Platform::Android
+        } else {
+            Platform::Desktop
+        }
+    }
+}
+
 /// 旧配置迁移：仅有 docker_socket 时转为"本地"连接；
 /// 并保证连接列表非空、始终存在本地连接、active_id 指向真实存在的配置。
 /// load/set_settings 时都会执行，幂等。
-pub fn migrate(mut s: AppSettings) -> AppSettings {
+/// Android 不注入 local（仅远程连接），active_id 回落首个远程连接或空。
+pub fn migrate(s: AppSettings) -> AppSettings {
+    migrate_for(s, Platform::current())
+}
+
+/// migrate 的平台参数化纯函数（单测覆盖 Android 分支用）
+pub fn migrate_for(mut s: AppSettings, platform: Platform) -> AppSettings {
     if s.connections.is_empty() && !s.docker_socket.trim().is_empty() {
         s.connections.push(ConnectionProfile {
             socket_path: s.docker_socket.trim().to_string(),
             ..ConnectionProfile::default_local()
         });
     }
-    if !s.connections.iter().any(|c| c.kind == "local") {
+    if platform == Platform::Desktop && !s.connections.iter().any(|c| c.kind == "local") {
         s.connections.push(ConnectionProfile::default_local());
     }
     if s.active_connection_id.is_empty()
         || !s.connections.iter().any(|c| c.id == s.active_connection_id)
     {
-        s.active_connection_id = "local".into();
+        s.active_connection_id = s
+            .connections
+            .first()
+            .map(|c| c.id.clone())
+            .unwrap_or_default();
     }
     // 旧字段已完成迁移，清空避免残留歧义
     s.docker_socket.clear();
@@ -301,7 +329,12 @@ pub fn normalize_conn_host(kind: &str, host: &str) -> String {
 }
 
 /// 清洗非法值：枚举回落默认、数值收敛到合理区间、列表去空去重
-pub fn sanitize(mut s: AppSettings) -> AppSettings {
+pub fn sanitize(s: AppSettings) -> AppSettings {
+    sanitize_for(s, Platform::current())
+}
+
+/// sanitize 的平台参数化纯函数（单测覆盖 Android 分支用）
+pub fn sanitize_for(mut s: AppSettings, platform: Platform) -> AppSettings {
     if !["system", "light", "dark"].contains(&s.theme.as_str()) {
         s.theme = "system".into();
     }
@@ -358,6 +391,10 @@ pub fn sanitize(mut s: AppSettings) -> AppSettings {
         if !matches!(c.kind.as_str(), "local" | "tcp" | "tls" | "ssh") {
             c.kind = "local".into();
         }
+        // Android 仅远程连接：local 条目在 sanitize 阶段统一剔除
+        if platform == Platform::Android && c.kind == "local" {
+            continue;
+        }
         c.socket_path = c.socket_path.trim().to_string();
         c.host = normalize_conn_host(&c.kind, &c.host);
         c.cert_path = c.cert_path.trim().to_string();
@@ -396,7 +433,8 @@ pub fn sanitize(mut s: AppSettings) -> AppSettings {
     }
     s.connections.retain(|c| {
         match c.kind.as_str() {
-            "local" => true,
+            // Android 仅远程连接：local 一律剔除（桌面保留兜底）
+            "local" => platform == Platform::Desktop,
             // 远程连接缺关键信息时丢弃，避免出现永远连不上的死配置
             "tcp" | "tls" => !c.host.is_empty(),
             "ssh" => !c.host.is_empty(),
@@ -418,7 +456,11 @@ pub fn sanitize(mut s: AppSettings) -> AppSettings {
         r.registry = normalize_registry_host(&r.registry);
         r.username = r.username.trim().to_string();
         if SecretBackend::parse(&r.secret_backend).is_none() {
-            r.secret_backend = SecretBackend::Keyring.as_str().into();
+            // Android 无钥匙串，凭据固定走加密文件后端；桌面默认钥匙串
+            r.secret_backend = match platform {
+                Platform::Android => SecretBackend::File.as_str().into(),
+                Platform::Desktop => SecretBackend::Keyring.as_str().into(),
+            };
         }
         if r.created_at <= 0 {
             r.created_at = std::time::SystemTime::now()
@@ -595,6 +637,8 @@ pub async fn set_settings(app: tauri::AppHandle, settings: AppSettings) -> CmdRe
             "zh" | "en" => crate::i18n::set_global(crate::i18n::Lang::from_setting(&s.language)),
             _ => {}
         }
+        // 托盘仅桌面存在（Android 无托盘，语言仅影响界面与通知文案）
+        #[cfg(desktop)]
         crate::i18n::rebuild_tray_menu(&app);
     }
     Ok(s)

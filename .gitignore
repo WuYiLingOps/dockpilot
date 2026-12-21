@@ -24,3 +24,12 @@ dist-ssr
 *.sw?
 .zcode/
 .env
+
+# Android 工程（gen/android 提交源文件，构建产物与本地配置忽略）
+src-tauri/gen/android/.gradle
+src-tauri/gen/android/build
+src-tauri/gen/android/app/build
+src-tauri/gen/android/local.properties
+src-tauri/gen/android/.idea
+src-tauri/gen/android/*.keystore
+src-tauri/gen/android/**/*.jks

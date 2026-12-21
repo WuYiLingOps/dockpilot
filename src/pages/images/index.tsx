@@ -53,12 +53,13 @@ import { TagsModal } from "./TagsModal";
 import { PullModal } from "./PullModal";
 import { ImageCard } from "../../components/images/ImageCard";
 import { useViewMode } from "../../hooks/useViewMode";
+import { useIsAndroid } from "../../lib/platform";
 
 const GRID =
   "grid grid-cols-[36px_minmax(180px,1.6fr)_120px_100px_100px_100px_84px] items-center gap-x-3";
 
 /** 卡片网格：窄窗口自动降列数（与容器/编排页卡片同款） */
-const CARD_GRID = "grid gap-3 grid-cols-[repeat(auto-fill,minmax(300px,1fr))]";
+const CARD_GRID = "grid gap-3 grid-cols-[repeat(auto-fill,minmax(300px,1fr))] mobile:grid-cols-[repeat(auto-fill,minmax(260px,1fr))] mobile:gap-2.5 mobile:p-3 mobile:pt-2";
 
 export function Images({
   search,
@@ -81,10 +82,12 @@ export function Images({
   const [runImage, setRunImage] = useState<string | null>(null);
   const [groupFilter, setGroupFilter] = useState("");
   const { data: settings } = useSettings();
-  // 视图模式：设置默认值（随云同步）+ 页头切换写 localStorage 会话覆盖
+  // 视图模式：设置默认值（随云同步）+ 页头切换写 localStorage 会话覆盖；
+  // Android 默认卡片视图（触屏无行 hover，卡片操作区常显）
+  const isAndroid = useIsAndroid();
   const { viewMode, switchViewMode } = useViewMode(
     "dockpilot.images.view",
-    settings?.images_default_view === "cards" ? "cards" : "list",
+    settings?.images_default_view === "cards" || isAndroid ? "cards" : "list",
   );
 
   // ---- 批量选择（按镜像 ID 记忆，随刷新剔除已消失的镜像） ----
@@ -444,10 +447,10 @@ export function Images({
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="flex-1 overflow-auto p-4 pt-2">
-            <div className="overflow-hidden rounded-card border border-edge bg-panel shadow-[var(--app-shadow)]">
+          <div className="flex-1 overflow-auto p-4 pt-2 mobile:p-3 mobile:pt-2">
+            <div className="overflow-hidden rounded-card border border-edge bg-panel shadow-[var(--app-shadow)] mobile:rounded-none mobile:border-x-0">
               <div
-                className={`${GRID} h-8 border-b border-edge bg-panel2/60 px-4 text-[11px] font-medium text-fg3`}
+                className={`${GRID} h-8 border-b border-edge bg-panel2/60 px-4 text-[11px] font-medium text-fg3 mobile:hidden`}
               >
                 <div>
                   <CheckDot
@@ -468,7 +471,7 @@ export function Images({
                 return (
                   <div
                     key={img.id}
-                    className={`${GRID} group border-b border-edge/60 px-4 py-2.5 transition-colors last:border-0 ${
+                    className={`${GRID} group border-b border-edge/60 px-4 py-2.5 transition-colors last:border-0 mobile:block mobile:px-3.5 mobile:py-3 ${
                       selected.has(img.id) ? "bg-accent/5 hover:bg-accent/10" : "hover:bg-hover"
                     }`}
                   >
@@ -499,11 +502,11 @@ export function Images({
                         </button>
                       )}
                     </div>
-                    <div className="font-mono text-[12px] text-fg3">{shortId(img.id)}</div>
-                    <div className="font-mono text-[12px] text-fg2">
+                    <div className="font-mono text-[12px] text-fg3 mobile:hidden">{shortId(img.id)}</div>
+                    <div className="font-mono text-[12px] text-fg2 mobile:hidden">
                       {formatBytes(img.size)}
                     </div>
-                    <div>
+                    <div className="mobile:hidden">
                       {img.container_count > 0 ? (
                         <button
                           type="button"
@@ -524,8 +527,17 @@ export function Images({
                         <Badge tone="neutral">{t("st.unused")}</Badge>
                       )}
                     </div>
-                    <div className="text-[12px] text-fg3">{timeAgo(img.created)}</div>
-                    <div className="flex items-center justify-end opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                    <div className="text-[12px] text-fg3 mobile:hidden">{timeAgo(img.created)}</div>
+                    {/* 移动端次行：ID · 大小 · 引用数 · 时间（桌面隐藏） */}
+                    <div className="hidden mobile:mt-1.5 mobile:flex mobile:min-w-0 mobile:items-center mobile:gap-2 mobile:text-[11px] mobile:text-fg3">
+                      <span className="font-mono">{shortId(img.id)}</span>
+                      <span>{formatBytes(img.size)}</span>
+                      {img.container_count > 0 && (
+                        <Badge tone="accent">{t("st.nContainers", { n: img.container_count })}</Badge>
+                      )}
+                      <span className="ml-auto shrink-0">{timeAgo(img.created)}</span>
+                    </div>
+                    <div className="flex items-center justify-end opacity-0 transition-opacity duration-150 group-hover:opacity-100 mobile:opacity-100">
                       <IconButton
                         title={
                           img.tags.length === 0

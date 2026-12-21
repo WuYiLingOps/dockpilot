@@ -215,7 +215,7 @@ export function SshKeySettings() {
                 <span className="hidden shrink-0 text-[11px] text-fg3 xl:inline">
                   {timeAgo(k.created_at)}
                 </span>
-                <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 mobile:opacity-100">
                   {k.public_key && (
                     <IconButton
                       title={t("ssh.copyPubKeyTitle")}
@@ -295,7 +295,7 @@ export function SshKeySettings() {
                 <span className="hidden shrink-0 text-[11px] text-fg3 xl:inline">
                   {timeAgo(i.created_at)}
                 </span>
-                <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 mobile:opacity-100">
                   <IconButton
                     title={t("reg.edit")}
                     onClick={() =>

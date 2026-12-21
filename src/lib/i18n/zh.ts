@@ -86,6 +86,15 @@ export const zh = {
   "nav.storage": "存储和网络",
   "nav.cleanup": "空间清理",
   "nav.settings": "设置",
+  // ---- 移动端 Shell（P2-2）----
+  "mobile.more": "更多",
+  "mobile.connection": "连接",
+  "mobile.switchConnection": "切换连接",
+  "mobile.manageConnections": "管理连接…",
+  "mobile.noConnection": "未配置连接",
+  "mobile.remoteOnlyHint": "Android 版仅支持远程连接（SSH / TLS / TCP）",
+
+  // ---- 移动端 Shell（P2-2）----
 
   // ---- 侧栏连接区 ----
   "sidebar.switchConnection": "切换连接",

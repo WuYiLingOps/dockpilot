@@ -1,0 +1,36 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "android",
+  "description": "Android 手机端能力：窗口核心、通知/日志、SAF 单文件读写、返回键退出与打开链接",
+  "platforms": ["android"],
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-is-maximized",
+    "core:window:allow-set-title",
+    "opener:default",
+    "dialog:default",
+    "notification:default",
+    "log:default",
+    "fs:default",
+    {
+      "identifier": "fs:allow-app-read",
+      "allow": [
+        { "path": "$APPDATA/**" },
+        { "path": "$APPCONFIG/**" },
+        { "path": "$APPCACHE/**" }
+      ]
+    },
+    {
+      "identifier": "fs:allow-app-write",
+      "allow": [
+        { "path": "$APPDATA/**" },
+        { "path": "$APPCONFIG/**" },
+        { "path": "$APPCACHE/**" }
+      ]
+    },
+    "process:allow-exit"
+  ]
+}

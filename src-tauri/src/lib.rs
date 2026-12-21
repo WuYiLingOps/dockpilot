@@ -1,14 +1,19 @@
+#[cfg(target_os = "android")]
+mod android_bridge;
 mod app_update;
 mod cleanup;
 mod daemon_config;
 mod diagnostics;
 mod docker;
 mod github_sync;
+mod host_file;
+mod http_client;
 mod i18n;
 mod registries;
 mod secret_store;
 mod settings;
 mod ssh_secrets;
+mod tls_certs;
 
 /// 日志用的字节数人类可读格式（如 2.5 GB）
 pub(crate) fn format_bytes(n: u64) -> String {
@@ -26,16 +31,17 @@ pub(crate) fn format_bytes(n: u64) -> String {
     }
 }
 
-use tauri::{
-    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    Emitter, Manager,
-};
+#[cfg(desktop)]
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+#[cfg(desktop)]
+use tauri::Emitter;
+use tauri::Manager;
 use tokio::sync::broadcast;
 
 use docker::dto::DockerEventDto;
 use docker::state::{ExecSessions, Streams};
 
-/// 当前运行平台（std::env::consts::OS："linux" / "windows" / "macos"），
+/// 当前运行平台（std::env::consts::OS："linux" / "windows" / "macos" / "android"），
 /// 前端据此适配入口与提示文案
 #[tauri::command]
 fn platform() -> String {
@@ -43,7 +49,9 @@ fn platform() -> String {
 }
 
 /// 关闭询问弹窗的回传：决定本次关闭行为；remember 时把选择持久化，
-/// 之后同类关闭不再询问。exit 走 app.exit 触发 RunEvent::Exit → 回收 SSH 隧道
+/// 之后同类关闭不再询问。exit 走 app.exit 触发 RunEvent::Exit → 回收 SSH 隧道。
+/// 仅桌面存在（Android 无窗口关闭语义，命令保留但直接报错，前端不调用）
+#[cfg(desktop)]
 #[tauri::command]
 fn apply_close_action(app: tauri::AppHandle, action: String, remember: bool) -> Result<(), String> {
     if !["minimize", "exit"].contains(&action.as_str()) {
@@ -83,6 +91,18 @@ fn apply_close_action(app: tauri::AppHandle, action: String, remember: bool) -> 
     Ok(())
 }
 
+/// Android 端 apply_close_action 占位：前端平台判断下不会调用，注册进 invoke
+/// 列表以共享同一 handler 生成（Tauri 命令列表需在所有平台编译一致）
+#[cfg(not(desktop))]
+#[tauri::command]
+fn apply_close_action(
+    _app: tauri::AppHandle,
+    action: String,
+    _remember: bool,
+) -> Result<(), String> {
+    Err(i18n::tr("err.unknownCloseAction", &[("action", &action)]))
+}
+
 /// Windows 原生窗口圆角（DWMWA_WINDOW_CORNER_PREFERENCE，Win11 的 8px Fluent 标准，
 /// 自带抗锯齿与系统阴影；Windows 10 无此 API，静默失败显示直角）。
 /// hwnd 的指针宽度跨 windows crate 版本可能不同（isize / *mut c_void），经 c_void 中转
@@ -113,7 +133,8 @@ fn apply_window_corner(window: &tauri::WebviewWindow, round: bool) {
     }
 }
 
-/// 显示并聚焦主窗口（托盘点击 / 托盘菜单 / 二次启动唤起共用）
+/// 显示并聚焦主窗口（托盘点击 / 托盘菜单 / 二次启动唤起共用，仅桌面）
+#[cfg(desktop)]
 fn show_main(app: &tauri::AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
@@ -122,7 +143,6 @@ fn show_main(app: &tauri::AppHandle) {
     }
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
 /// 进程级 rustls crypto provider：依赖图同时启用 ring（bollard ssl）与 aws-lc-rs
 /// （reqwest 0.13 rustls），rustls 无法从 features 自动二选一；不显式安装时
 /// bollard TLS 建连的 ClientConfig::builder() 会 panic（release 下 panic=abort 闪退）。
@@ -132,6 +152,9 @@ pub fn install_crypto_provider() {
     let _ = rustls::crypto::ring::default_provider().install_default();
 }
 
+/// Android 入口：Tauri 的移动端启动依赖该宏生成的 JNI 导出符号，
+/// 必须挂在 run() 上（历史上挂在 install_crypto_provider 上导致 Android 不进入 Tauri）
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // 崩溃报告最先就位：此后任何 panic（含早期初始化）都有据可查
     // （release panic=abort 下 hook 仍在 abort 前执行，last_panic.json 是唯一归因来源）
@@ -184,23 +207,51 @@ pub fn run() {
         .filter(|meta| diagnostics::log_level_allows(meta.level()))
         .build();
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         // 日志插件最先注册：之后的初始化过程都可被记录
         .plugin(log_plugin)
-        // 单实例：托盘常驻后二次启动只唤起已有窗口，官方要求注册在第一个
-        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-            show_main(app);
-        }))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_notification::init());
+    // 返回键退出（Android capabilities 的 process:allow-exit；桌面无此入口）
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(tauri_plugin_process::init());
+    // 单实例：托盘常驻后二次启动只唤起已有窗口，官方要求注册在其他插件之后亦可，
+    // 但需在 setup 前（Android 无托盘常驻场景，且该 crate 在 Android 上无实现）
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+        show_main(app);
+    }));
+    // Android 本机桥接（Keystore 包装/SAF 树/前台服务/分享）：setup 中装载 Kotlin 类
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(android_bridge::register("dockpilot-bridge"));
+    let builder = builder
         .setup(|app| {
             // 日志目录与上次退出检测：panic 报告 / 退出标记 / 查看器命令都依赖该路径
             diagnostics::init_log_dir(app.handle());
             diagnostics::check_last_exit();
 
+            // Android 凭据加密主密钥：加载（或首建）进进程缓存，必须早于任何凭据读写
+            #[cfg(target_os = "android")]
+            secret_store::init_master_key(app.handle())?;
+
+            // Android 容器异常告警通知渠道（MonitorService 建监控渠道，
+            // 应用侧建告警渠道；渠道属性变更需重装应用，幂等创建无害）
+            #[cfg(target_os = "android")]
+            {
+                use tauri_plugin_notification::NotificationExt;
+                let channel =
+                    tauri_plugin_notification::Channel::builder("dockpilot_alerts", "容器异常告警")
+                        .description("容器异常退出 / OOM / 健康检查失败提醒")
+                        .build();
+                if let Err(e) = app.notification().create_channel(channel) {
+                    log::warn!("创建通知渠道失败: {e}");
+                }
+            }
+
             // Linux 下窗口图标需要手动设置：X11 会话的标题栏/任务栏读取窗口图标，
             // Wayland 会话则由 app-id 与 .desktop 文件匹配（deb 安装后生效）
+            #[cfg(desktop)]
             if let Some(window) = app.get_webview_window("main") {
                 if let Some(icon) = app.default_window_icon() {
                     let _ = window.set_icon(icon.clone());
@@ -228,11 +279,29 @@ pub fn run() {
             // 加载设置（含旧配置迁移），初始化活跃连接；连接在首次命令时惰性建立。
             // 托盘菜单文案随界面语言，需在托盘构建前加载设置并初始化进程级语言
             let s = settings::load(app.handle());
+            // Android 仅远程连接：剔除迁移链路带入的 local 连接与指向它的 active_id
+            #[cfg(target_os = "android")]
+            let s = {
+                let mut s = s;
+                s.connections.retain(|c| c.kind != "local");
+                if s.active_connection_id.is_empty()
+                    || !s.connections.iter().any(|c| c.id == s.active_connection_id)
+                {
+                    s.active_connection_id = s
+                        .connections
+                        .first()
+                        .map(|c| c.id.clone())
+                        .unwrap_or_default();
+                    let _ = settings::save(app.handle(), &s);
+                }
+                s
+            };
             i18n::set_global(i18n::Lang::from_setting(&s.language));
 
-            // 系统托盘：后台常驻入口。Linux 上左键单击事件不可靠（appindicator 限制），
-            // 菜单里的「显示 DockPilot」是恢复窗口的兜底途径。菜单文案随界面语言，
-            // 语言变化时经 i18n::rebuild_tray_menu 按 id 整体重建
+            // 系统托盘：后台常驻入口（仅桌面）。Linux 上左键单击事件不可靠
+            // （appindicator 限制），菜单里的「显示 DockPilot」是恢复窗口的兜底途径。
+            // 菜单文案随界面语言，语言变化时经 i18n::rebuild_tray_menu 按 id 整体重建
+            #[cfg(desktop)]
             if let Some(icon) = app.default_window_icon() {
                 let tray_menu = i18n::build_tray_menu(app.handle())?;
                 TrayIconBuilder::with_id("tray")
@@ -310,9 +379,13 @@ pub fn run() {
                     )
                 );
                 docker::conn::init_active(profile.clone());
-            } else {
+            } else if cfg!(desktop) {
+                // 桌面：无活跃连接回落本地连接；Android 仅远程连接，
+                // 无远程连接时保持未初始化（首个命令前由前端引导添加连接）
                 log::info!("{}", i18n::t("log.connInitFallback"));
                 docker::conn::init_active(settings::ConnectionProfile::default_local());
+            } else {
+                log::info!("{}", i18n::t("log.connInitNoRemote"));
             }
 
             let (tx, _) = broadcast::channel::<DockerEventDto>(256);
@@ -322,7 +395,9 @@ pub fn run() {
 
             // SSH 引擎无 AppHandle 调用链，启动时缓存配置目录（密钥与主机指纹读取用）
             docker::ssh_client::init_config_dir(app.handle());
-            // 清理更新目录残留（安装包被 Windows 安装器占用，只能等重启后的新进程删除）
+            // 清理更新目录残留（安装包被 Windows 安装器占用，只能等重启后的新进程删除）；
+            // Android 无应用自更新（升级走 GitHub Releases / 应用商店渠道），无需清理
+            #[cfg(desktop)]
             app_update::cleanup_updates_dir(app.handle());
             // 老配置的"每连接内嵌私钥"幂等迁移为钥匙串引用（secret_store 判定，无则零成本）
             let migrated = ssh_secrets::migrate_embedded_to_keychain(app.handle());
@@ -410,6 +485,7 @@ pub fn run() {
             ssh_secrets::export_ssh_secrets,
             ssh_secrets::import_ssh_secrets,
             ssh_secrets::read_private_key_file,
+            tls_certs::import_tls_cert,
             daemon_config::read_daemon_config,
             daemon_config::validate_daemon_json,
             daemon_config::write_daemon_json,
@@ -435,34 +511,57 @@ pub fn run() {
             diagnostics::export_diagnostics,
             diagnostics::copy_log_file,
             diagnostics::cleanup_app_logs,
-        ])
-        // 关闭拦截：自绘 X / Alt+F4 / 任务栏关闭都经过 CloseRequested。
-        // minimize 仅隐藏窗口后台运行；ask 交给前端弹窗询问（apply_close_action 回传）；
-        // exit 放行默认关闭
-        .on_window_event(|window, event| {
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                match settings::load(window.app_handle()).close_action.as_str() {
-                    "minimize" => {
-                        api.prevent_close();
-                        let _ = window.hide();
-                    }
-                    "ask" => {
-                        api.prevent_close();
-                        let _ = window.emit("close-requested", ());
-                    }
-                    _ => {}
+        ]);
+    // 关闭拦截（仅桌面）：自绘 X / Alt+F4 / 任务栏关闭都经过 CloseRequested。
+    // minimize 仅隐藏窗口后台运行；ask 交给前端弹窗询问（apply_close_action 回传）；
+    // exit 放行默认关闭。Android 无窗口关闭语义（返回键由前端 onBackButtonPress 承接）
+    #[cfg(desktop)]
+    #[cfg(desktop)]
+    let builder = builder.on_window_event(|window, event| {
+        if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+            match settings::load(window.app_handle()).close_action.as_str() {
+                "minimize" => {
+                    api.prevent_close();
+                    let _ = window.hide();
                 }
+                "ask" => {
+                    api.prevent_close();
+                    let _ = window.emit("close-requested", ());
+                }
+                _ => {}
             }
-        })
+        }
+    });
+    let app = builder
         .build(tauri::generate_context!())
-        .expect("error while running tauri application")
-        .run(|_app, event| {
+        .expect("error while running tauri application");
+    app.run(|_app, event| {
+        match event {
             // 退出时回收 SSH 会话与本地监听，避免遗留孤儿连接；
             // 并留下"正常退出"标记（缺失即上次异常退出的判定依据）
-            if let tauri::RunEvent::Exit = event {
+            tauri::RunEvent::Exit => {
                 diagnostics::write_shutdown_marker();
                 tauri::async_runtime::block_on(docker::ssh_client::stop_all());
                 log::info!("{}", i18n::t("log.appExited"));
             }
-        });
+            // Android 生命周期：Suspended 是 WindowEvent 的 mobile 变体
+            // （经 RunEvent::WindowEvent 到达）；Resumed 是 RunEvent 直接变体
+            #[cfg(target_os = "android")]
+            tauri::RunEvent::WindowEvent {
+                event: tauri::WindowEvent::Suspended,
+                ..
+            } => {
+                log::info!("{}", i18n::t("log.appSuspended"));
+                // 进入后台：暂停监听任务由系统自行调度（bollard 轮询在后台被
+                // Android 冻结），此处仅记日志；P1-7 在此补充资源回收
+            }
+            #[cfg(target_os = "android")]
+            tauri::RunEvent::Resumed => {
+                log::info!("{}", i18n::t("log.appResumed"));
+                // 前台恢复：重建连接并通知前端失效缓存（P1-7 在此接入重连细节）
+                crate::docker::events::notify_resumed(_app);
+            }
+            _ => {}
+        }
+    });
 }

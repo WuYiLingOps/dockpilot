@@ -82,10 +82,11 @@ pub fn tr(key: &str, args: &[(&str, &str)]) -> String {
 }
 
 // ------------------------------------------------------------------
-// 托盘菜单：文案随语言变化，语言更新后整体重建
+// 托盘菜单：文案随语言变化，语言更新后整体重建（仅桌面；Android 无托盘）
 // ------------------------------------------------------------------
 
 /// 构建托盘菜单（setup 初始化与语言变化重建共用）
+#[cfg(desktop)]
 pub fn build_tray_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{Menu, MenuItem};
     let show = MenuItem::with_id(app, "show", t("tray.show"), true, None::<&str>)?;
@@ -94,6 +95,7 @@ pub fn build_tray_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Men
 }
 
 /// 语言变化后重建托盘菜单（托盘以 id "tray" 注册；未启用托盘时静默跳过）
+#[cfg(desktop)]
 pub fn rebuild_tray_menu(app: &tauri::AppHandle) {
     if let Some(tray) = app.tray_by_id("tray") {
         if let Ok(menu) = build_tray_menu(app) {
@@ -103,13 +105,14 @@ pub fn rebuild_tray_menu(app: &tauri::AppHandle) {
 }
 
 /// 前端上报解析后的界面语言（"en" 之外的值按中文处理）。
-/// 全局语言实际变化时同步重建托盘菜单，保证菜单与界面语言一致
+/// 全局语言实际变化时同步重建托盘菜单（仅桌面），保证菜单与界面语言一致
 #[tauri::command]
-pub fn set_ui_language(app: tauri::AppHandle, language: String) {
+pub fn set_ui_language(#[allow(unused_variables)] app: tauri::AppHandle, language: String) {
     let next = Lang::from_setting(&language);
     let changed = lang() != next;
     set_global(next);
     if changed {
+        #[cfg(desktop)]
         rebuild_tray_menu(&app);
     }
 }
@@ -232,6 +235,7 @@ const MSGS: &[(&str, [&str; 2])] = &[
     ("err.sshKeyPemParseFailed", ["解析导入的私钥失败: {err}{hint}", "Failed to parse the imported private key: {err}{hint}"]),
     ("err.sshDefaultKeyMissingUnix", ["未配置私钥且未找到 ~/.ssh 下的默认私钥（id_ed25519 / id_ecdsa / id_rsa）", "No key configured and no default key found under ~/.ssh (id_ed25519 / id_ecdsa / id_rsa)"]),
     ("err.sshDefaultKeyMissingWindows", ["未配置私钥且未找到 .ssh 目录下的默认私钥（id_ed25519 / id_ecdsa / id_rsa）；Windows 版不支持 ssh-agent，请在连接设置中配置私钥路径或改用密码认证", "No key configured and no default key found in .ssh (id_ed25519 / id_ecdsa / id_rsa); the Windows build does not support ssh-agent — configure a key path in the connection settings or use password auth"]),
+    ("err.sshDefaultKeyMissingAndroid", ["未配置私钥且移动版不支持默认私钥（无 ~/.ssh）：请导入私钥（SSH 凭证）或改用密码/身份认证", "No key configured and the mobile build has no default keys (~/.ssh is unavailable): import a key (SSH credentials) or use password/identity auth"]),
     ("err.sshDefaultKeyRejectedHint", ["（若私钥有口令请通过 agent 加载，或在连接设置中显式指定）", "(if the key has a passphrase, load it via an agent or specify it explicitly in the connection settings)"]),
     ("err.sshDefaultKeyRejectedHintWin", ["（若私钥有口令，请在连接设置中指定私钥并填写保存口令，或改用密码认证；Windows 版不支持 ssh-agent）", "(if the key has a passphrase, specify the key and save its passphrase in the connection settings, or use password auth; the Windows build does not support ssh-agent)"]),
     ("err.sshDefaultKeysRejected", ["默认私钥均未被服务器接受{hint}", "The server rejected all default keys{hint}"]),
@@ -257,6 +261,7 @@ const MSGS: &[(&str, [&str; 2])] = &[
     ("err.dockerConnectFailed", ["连接 Docker daemon 失败: {err}", "Failed to connect to the Docker daemon: {err}"]),
     ("err.dockerConnectSocketFailed", ["连接 Docker daemon 失败（socket: {path}）: {err}", "Failed to connect to the Docker daemon (socket: {path}): {err}"]),
     ("err.windowsNoLocalDocker", ["Windows 版不支持本地 Docker 连接，请在设置中配置远程连接（SSH / TLS / TCP）", "The Windows build does not support local Docker connections — configure a remote connection (SSH / TLS / TCP) in Settings"]),
+    ("err.androidNoLocalDocker", ["Android 版仅支持远程连接（SSH / TLS / TCP），不支持本机 Docker", "The Android build supports remote connections only (SSH / TLS / TCP) — no local Docker"]),
     ("err.tlsCertDirRequired", ["TLS 连接需要配置证书目录", "TLS connections require a certificate directory"]),
     ("err.tlsCertMissing", ["证书文件缺失: {path}（证书目录下需要 ca.pem、cert.pem、key.pem）", "Missing certificate file: {path} (the certificate directory must contain ca.pem, cert.pem and key.pem)"]),
     ("err.dockerViaSshFailed", ["经 SSH 隧道连接 Docker daemon 失败: {err}", "Failed to connect to the Docker daemon via the SSH tunnel: {err}"]),
@@ -385,6 +390,23 @@ const MSGS: &[(&str, [&str; 2])] = &[
     ("err.keyringReadFailed", ["读取钥匙串失败: {err}", "Failed to read from the keyring: {err}"]),
     ("err.keyringDeleteFailed", ["删除钥匙串条目失败: {err}", "Failed to delete the keyring entry: {err}"]),
     ("err.machineUidFailed", ["获取机器标识失败: {err}", "Failed to get the machine identifier: {err}"]),
+    ("err.masterKeyNotInit", ["主密钥尚未初始化", "The master key has not been initialized"]),
+    ("err.masterKeyAlreadyInit", ["主密钥已初始化，不可重复安装", "The master key is already initialized"]),
+    ("err.masterKeyCorrupted", ["主密钥文件损坏，已保存的凭据无法解密，请重新录入密码", "The master key file is corrupted — saved credentials cannot be decrypted, re-enter the passwords"]),
+    ("err.bridgeNotReady", ["Android 桥接插件尚未就绪，请重启应用", "The Android bridge plugin is not ready — restart the app"]),
+    ("err.safCopyFailed", ["目录传输失败: {err}", "Directory transfer failed: {err}"]),
+    ("err.exportToCacheRequired", ["Android 导出目标需为应用缓存内路径（导出后经系统分享发送）", "On Android the export target must be inside the app cache (share via the system sheet afterwards)"]),
+    ("err.hostFileOpenFailed", ["打开文件失败（{path}）: {err}", "Failed to open the file ({path}): {err}"]),
+    ("err.hostFileReadFailed", ["读取文件失败（{path}）: {err}", "Failed to read the file ({path}): {err}"]),
+    ("err.hostFileWriteFailed", ["写入文件失败（{path}）: {err}", "Failed to write the file ({path}): {err}"]),
+    ("err.hostFileRemoveFailed", ["删除文件失败（{path}）: {err}", "Failed to remove the file ({path}): {err}"]),
+    ("err.hostFileTooLarge", ["文件过大，不予处理", "The file is too large to process"]),
+    ("err.hostFileNotUtf8", ["文件不是有效的 UTF-8 文本: {err}", "The file is not valid UTF-8 text: {err}"]),
+    ("err.hostFileDeleteUnsupported", ["不支持删除该目标（系统文件需在系统文件应用中操作）", "Deleting this target is not supported (remove it via a system file manager)"]),
+    ("err.hostFileAppNotInit", ["文件桥尚未初始化，请重启应用", "The file bridge is not initialized — restart the app"]),
+    ("err.tlsCertNotCertificate", ["所选文件不是证书（缺少 CERTIFICATE 块）", "The selected file is not a certificate (missing CERTIFICATE block)"]),
+    ("err.unknownTlsCertKind", ["未知的证书类型: {kind}", "Unknown certificate kind: {kind}"]),
+    ("log.tlsCertImported", ["已导入 TLS {kind} 证书（连接 {profile}）", "Imported the TLS {kind} certificate (connection {profile})"]),
     ("err.keyFileParseFailed", ["解析密钥文件失败: {err}", "Failed to parse the key file: {err}"]),
     ("err.keyFileReadFailed", ["读取密钥文件失败: {err}", "Failed to read the key file: {err}"]),
     ("err.keyFileSerializeFailed", ["序列化密钥文件失败: {err}", "Failed to serialize the key file: {err}"]),
@@ -495,6 +517,7 @@ const MSGS: &[(&str, [&str; 2])] = &[
     ("err.startInstallerFailed", ["启动安装程序失败: {err}", "Failed to start the installer: {err}"]),
     ("err.unknownForm", ["无法识别当前发行形态，请前往下载页手动更新", "Cannot detect this distribution — update manually from the download page"]),
     ("err.formPlatformMismatch", ["发行形态与运行平台不匹配", "The distribution does not match the running platform"]),
+    ("err.updateNotSupportedAndroid", ["Android 版请在 GitHub Releases 下载新 APK 安装更新", "On Android, download the new APK from GitHub Releases to update"]),
     ("err.installTimeout", ["安装超时，请检查 polkit 授权窗口状态", "Installation timed out — check the polkit authorization window"]),
     ("err.installAuthCancelled", ["已取消安装授权", "Installation authorization cancelled"]),
     ("err.installFailed", ["安装更新失败: {err}", "Failed to install the update: {err}"]),
@@ -609,8 +632,11 @@ const MSGS: &[(&str, [&str; 2])] = &[
     ("log.scheduledLogCleanupFailed", ["日志定时清理失败: {err}", "Scheduled log cleanup failed: {err}"]),
     ("log.connInit", ["初始化连接：{name}（{kind}）", "Initializing connection: {name} ({kind})"]),
     ("log.connInitFallback", ["未找到活跃连接配置，使用默认本地连接", "No active connection profile found — using the default local connection"]),
+    ("log.connInitNoRemote", ["尚无远程连接，等待用户添加后建立", "No remote connection yet — waiting for the user to add one"]),
     ("log.sshKeychainMigrated", ["SSH 钥匙串迁移完成：{n} 个连接", "SSH keychain migration finished: {n} connection(s)"]),
     ("log.appExited", ["DockPilot 正常退出", "DockPilot exited normally"]),
+    ("log.appSuspended", ["应用进入后台（Android Suspended）", "App entered background (Android Suspended)"]),
+    ("log.appResumed", ["应用回到前台（Android Resumed）", "App returned to foreground (Android Resumed)"]),
     // ---- daemon.json 编辑（daemon_config.rs，仅 Linux）----
     ("err.daemonReadFailed", ["读取 {path} 失败: {err}", "Failed to read {path}: {err}"]),
     ("diag.jsonSyntaxError", ["JSON 语法错误: {err}", "JSON syntax error: {err}"]),

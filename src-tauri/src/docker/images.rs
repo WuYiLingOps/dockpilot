@@ -76,9 +76,10 @@ async fn resolve_pull_credentials(
     let profile = match_profile_for_ref(image_ref, &s.registries)?.clone();
     let dir = secret_store::config_dir(app).ok()?;
     let backend = SecretBackend::parse(&profile.secret_backend).unwrap_or(SecretBackend::Keyring);
-    let password = secret_store::load_secret(&dir, &registries::secret_key(&profile.id), backend)
-        .ok()
-        .flatten()?;
+    let password =
+        secret_store::load_secret_any(&dir, &registries::secret_key(&profile.id), backend)
+            .ok()
+            .flatten()?;
     log::info!(
         "{}",
         crate::i18n::tr(
@@ -315,6 +316,11 @@ pub async fn export_images(
     if path.is_empty() {
         return Err(crate::i18n::t("err.exportPathRequired").into());
     }
+    // content://（Android SAF 目标）不支持流式写：移动端导出目标一律为
+    // 应用缓存内路径（前端随后调 shareFile 分享给用户）
+    if crate::host_file::is_content_uri(&path) {
+        return Err(crate::i18n::t("err.exportToCacheRequired").into());
+    }
     let names: Vec<String> = refs
         .iter()
         .map(|r| r.trim().to_string())
@@ -448,6 +454,30 @@ pub async fn import_image(
     if path.is_empty() {
         return Err(crate::i18n::t("err.importPathRequired").into());
     }
+    // content://（Android SAF 选择器）：SAF 无法给 tokio 提供可随机读的路径，
+    // 先整读进缓存临时文件（镜像 tar 可达数百 MB，但导入本身需全量读入流，
+    // 暂存是必要代价），随后走正常路径逻辑，用完即删
+    let path = if crate::host_file::is_content_uri(&path) {
+        let tmp = app
+            .path()
+            .app_cache_dir()
+            .map_err(|e| crate::i18n::tr("err.cacheDirFailed", &[("err", &e.to_string())]))?
+            .join(format!("import-{}.tar", uuid::Uuid::new_v4().simple()));
+        let data = crate::host_file::read_limited(&path, u64::MAX)?;
+        tokio::fs::write(&tmp, &data)
+            .await
+            .map_err(|e| crate::i18n::tr("err.tmpFileWriteFailed", &[("err", &e.to_string())]))?;
+        drop(data);
+        let p = tmp.to_string_lossy().into_owned();
+        // 挂清理任务：导入结束（无论成败）删除暂存
+        let cleanup = p.clone();
+        tauri::async_runtime::spawn(async move {
+            let _ = tokio::fs::remove_file(&cleanup).await;
+        });
+        p
+    } else {
+        path
+    };
     log::info!(
         "{}",
         crate::i18n::tr("log.imageImportStart", &[("path", &path)])

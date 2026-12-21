@@ -7,8 +7,6 @@
 //! GitHub OAuth token 永不落明文文件——复用 secret_store 的钥匙串/加密文件设施，
 //! key_id = "sync/github_token"，实际落点由前端同步配置记录。
 
-use std::sync::OnceLock;
-
 use serde::Serialize;
 use tauri::Manager;
 
@@ -21,13 +19,8 @@ const TOKEN_KEY_ID: &str = "sync/github_token";
 const DEFAULT_SCOPE: &str = "gist read:user";
 
 fn http_client() -> &'static reqwest::Client {
-    static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
-    CLIENT.get_or_init(|| {
-        reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(15))
-            .build()
-            .expect("构建 HTTP 客户端失败")
-    })
+    // 统一 TLS 基线（rustls-no-provider + ring + webpki 根证书），见 http_client 模块
+    crate::http_client::shared()
 }
 
 /// 请求失败的完整原因链（reqwest 的 Display 不含底层 source，

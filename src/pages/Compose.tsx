@@ -19,6 +19,7 @@ import { activeConnection, useSettings, useUpdateSettings } from "../lib/setting
 import { copyText } from "../lib/clipboard";
 import { useComposeRun } from "../hooks/useComposeRun";
 import { useViewMode } from "../hooks/useViewMode";
+import { useIsAndroid } from "../lib/platform";
 import { ComposeCard, projectState } from "../components/compose/ComposeCard";
 import type { ComposeProjectDto } from "../types/compose";
 import {
@@ -55,7 +56,7 @@ const GRID =
   "grid grid-cols-[minmax(150px,1.1fr)_minmax(180px,1.4fr)_minmax(140px,1fr)_96px] items-center gap-x-3";
 
 /** 卡片网格：窄窗口自动降列数（与容器页卡片同款） */
-const CARD_GRID = "grid gap-3 grid-cols-[repeat(auto-fill,minmax(300px,1fr))]";
+const CARD_GRID = "grid gap-3 grid-cols-[repeat(auto-fill,minmax(300px,1fr))] mobile:grid-cols-[repeat(auto-fill,minmax(260px,1fr))] mobile:gap-2.5 mobile:p-3 mobile:pt-2";
 
 /** 卡片/列表视图偏好 key（useViewMode 持久化，纯本地 UI 偏好） */
 const VIEW_KEY = "dockpilot.compose.view";
@@ -79,9 +80,10 @@ export function Compose({
   const [addOpen, setAddOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   // 视图模式：设置默认值（随云同步）+ 页头切换写 localStorage 会话覆盖
+  const isAndroid = useIsAndroid();
   const { viewMode, switchViewMode } = useViewMode(
     VIEW_KEY,
-    settings?.compose_default_view === "cards" ? "cards" : "list",
+    settings?.compose_default_view === "cards" || isAndroid ? "cards" : "list",
   );
 
   const cli = useQuery({
@@ -276,7 +278,7 @@ export function Compose({
                         })}
                   </div>
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 mobile:hidden">
                   <div
                     className="truncate font-mono text-[12px] text-fg2"
                     title={`${p.working_dir}\n${p.config_files.join("\n")}`}
@@ -284,7 +286,7 @@ export function Compose({
                     {p.working_dir || "—"}
                   </div>
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 mobile:hidden">
                   <div
                     className="truncate text-[12px] text-fg2"
                     title={[...new Set(p.services.map((s) => s.name))].join(" · ")}
@@ -292,8 +294,17 @@ export function Compose({
                     {[...new Set(p.services.map((s) => s.name))].join(" · ") || "—"}
                   </div>
                 </div>
+                {/* 移动端次行：目录 + 服务摘要（桌面隐藏） */}
+                <div className="hidden mobile:mt-1.5 mobile:flex mobile:min-w-0 mobile:flex-col mobile:gap-0.5 mobile:text-[11px] mobile:text-fg3">
+                  <span className="truncate font-mono" title={p.working_dir}>
+                    {p.working_dir || "—"}
+                  </span>
+                  <span className="truncate">
+                    {[...new Set(p.services.map((s) => s.name))].join(" · ") || "—"}
+                  </span>
+                </div>
                 <div
-                  className={`flex items-center justify-end gap-0.5 transition-opacity duration-150 ${pending ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
+                  className={`flex items-center justify-end gap-0.5 transition-opacity duration-150 ${pending ? "opacity-100" : "opacity-0 group-hover:opacity-100 mobile:opacity-100"}`}
                   onClick={(e) => e.stopPropagation()}
                   data-no-drag
                 >

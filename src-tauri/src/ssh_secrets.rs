@@ -330,7 +330,20 @@ pub async fn import_ssh_secrets(
 /// 内容经 save_ssh_key_entry 入钥匙串 secret_store，不落明文文件。
 #[tauri::command]
 pub async fn read_private_key_file(path: String) -> CmdResult<String> {
-    let p = std::path::PathBuf::from(path.trim());
+    let path = path.trim().to_string();
+    // content:// URI（Android SAF 系统文件选择器）：走 host_file 抽象
+    if crate::host_file::is_content_uri(&path) {
+        let name = crate::host_file::file_name(&path);
+        if name.to_lowercase().ends_with(".pub") {
+            return Err(crate::i18n::t("err.pubKeyNotPrivate").into());
+        }
+        let content = crate::host_file::read_text_limited(&path, 256 * 1024)?;
+        if !content.contains("-----BEGIN") {
+            return Err(crate::i18n::t("err.notAPrivateKey").into());
+        }
+        return Ok(content);
+    }
+    let p = std::path::PathBuf::from(path);
     if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("pub")) {
         return Err(crate::i18n::t("err.pubKeyNotPrivate").into());
     }
@@ -789,6 +802,12 @@ pub fn cleanup_removed(app: &tauri::AppHandle, old: &AppSettings, new: &AppSetti
         return;
     };
     cleanup_removed_in(&dir, old, new);
+    // TLS 连接删除时同步清理其导入的证书目录（ca/cert/key.pem）
+    for c in &old.connections {
+        if c.kind == "tls" && !new.connections.iter().any(|n| n.id == c.id) {
+            crate::tls_certs::cleanup_certs_dir(app, &c.id);
+        }
+    }
 }
 
 /// 清理的可测核心：目录参数化

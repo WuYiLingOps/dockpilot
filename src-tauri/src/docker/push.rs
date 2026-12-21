@@ -110,7 +110,7 @@ pub async fn push_image(
         .clone();
     let dir = secret_store::config_dir(&app)?;
     let backend = SecretBackend::parse(&profile.secret_backend).unwrap_or(SecretBackend::Keyring);
-    let password = secret_store::load_secret(&dir, &secret_key(&profile.id), backend)?
+    let password = secret_store::load_secret_any(&dir, &secret_key(&profile.id), backend)?
         .ok_or_else(|| crate::i18n::t("err.pushNoSavedPassword").to_string())?;
 
     let target = compose_target_ref(&profile.registry, &repository, &tag)?;

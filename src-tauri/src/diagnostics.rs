@@ -546,8 +546,12 @@ pub fn export_diagnostics(path: String) -> Result<String, String> {
     let buf = builder
         .into_inner()
         .map_err(|e| crate::i18n::tr("err.logPackFailed", &[("err", &e.to_string())]))?;
-    std::fs::write(&path, buf)
-        .map_err(|e| crate::i18n::tr("err.diagWriteFailed", &[("err", &e.to_string())]))?;
+    if crate::host_file::is_content_uri(&path) {
+        crate::host_file::write_all(&path, &buf)?;
+    } else {
+        std::fs::write(&path, buf)
+            .map_err(|e| crate::i18n::tr("err.diagWriteFailed", &[("err", &e.to_string())]))?;
+    }
     log::info!(
         "{}",
         crate::i18n::tr("log.diagExported", &[("path", &path)])
@@ -576,8 +580,18 @@ pub fn copy_log_file(file: String, dest: String) -> Result<u64, String> {
     let dir = LOG_DIR
         .get()
         .ok_or_else(|| crate::i18n::t("err.logDirNotInit").to_string())?;
-    let n = std::fs::copy(dir.join(&file), &dest)
-        .map_err(|e| crate::i18n::tr("err.logCopyFailed", &[("err", &e.to_string())]))?;
+    let src_path = dir.join(&file);
+    let n = if crate::host_file::is_content_uri(&dest) {
+        let data = std::fs::read(&src_path)
+            .map_err(|e| crate::i18n::tr("err.logCopyFailed", &[("err", &e.to_string())]))?;
+        let n = data.len() as u64;
+        crate::host_file::write_all(&dest, &data)
+            .map_err(|e| crate::i18n::tr("err.logCopyFailed", &[("err", &e.to_string())]))?;
+        n
+    } else {
+        std::fs::copy(&src_path, &dest)
+            .map_err(|e| crate::i18n::tr("err.logCopyFailed", &[("err", &e.to_string())]))?
+    };
     log::info!(
         "{}",
         crate::i18n::tr(

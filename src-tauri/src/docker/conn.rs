@@ -136,9 +136,18 @@ pub async fn build_conn_with(
 ) -> CmdResult<(Docker, Option<String>)> {
     let p = &conn.profile;
     match p.kind.as_str() {
-        // 本地连接依赖 unix socket，Windows 版不支持本地 Docker（含 WSL），仅提供远程连接
+        // 本地连接依赖 unix socket：Windows 无 /var/run/docker.sock，Android 无本机
+        // Docker（仅远程连接），二者统一给出"请配置远程连接"的本地化错误
         "local" => {
-            #[cfg(unix)]
+            #[cfg(target_os = "android")]
+            {
+                Err(crate::i18n::t("err.androidNoLocalDocker").into())
+            }
+            #[cfg(windows)]
+            {
+                Err(crate::i18n::t("err.windowsNoLocalDocker").into())
+            }
+            #[cfg(all(unix, not(target_os = "android")))]
             {
                 let path = conn.effective_socket();
                 let d = Docker::connect_with_socket(&path, timeout, API_DEFAULT_VERSION).map_err(
@@ -150,10 +159,6 @@ pub async fn build_conn_with(
                     },
                 )?;
                 Ok((d, None))
-            }
-            #[cfg(windows)]
-            {
-                Err(crate::i18n::t("err.windowsNoLocalDocker").into())
             }
         }
         "tcp" => {
@@ -195,17 +200,34 @@ pub async fn build_conn_with(
             Ok((d, None))
         }
         "ssh" => {
-            // 本地端点：unix 为 socket 文件路径，windows 为 127.0.0.1:port
+            // 本地端点：unix 为 socket 文件路径，windows/Android 为 127.0.0.1:port
+            // （Android 无抽象 unix socket，隧道走本地 TCP 环回）
             let endpoint = ssh_client::ensure_with(p, secrets)
                 .await
                 .map_err(|e| e.to_string())?;
             #[cfg(unix)]
             {
-                let d = Docker::connect_with_socket(&endpoint, timeout, API_DEFAULT_VERSION)
+                #[cfg(not(target_os = "android"))]
+                {
+                    let d = Docker::connect_with_socket(&endpoint, timeout, API_DEFAULT_VERSION)
+                        .map_err(|e| {
+                            crate::i18n::tr("err.dockerViaSshFailed", &[("err", &e.to_string())])
+                        })?;
+                    Ok((d, Some(endpoint)))
+                }
+                // Android（cfg(unix) 成立但走 TCP 环回隧道）
+                #[cfg(target_os = "android")]
+                {
+                    let d = Docker::connect_with_http(
+                        &format!("tcp://{endpoint}"),
+                        timeout,
+                        API_DEFAULT_VERSION,
+                    )
                     .map_err(|e| {
                         crate::i18n::tr("err.dockerViaSshFailed", &[("err", &e.to_string())])
                     })?;
-                Ok((d, Some(endpoint)))
+                    Ok((d, Some(endpoint)))
+                }
             }
             #[cfg(windows)]
             {
@@ -375,6 +397,21 @@ pub async fn switch_connection(app: tauri::AppHandle, id: String) -> CmdResult<C
     let mut s = settings::load(&app);
     s.active_connection_id = profile.id.clone();
     settings::save(&app, &s)?;
+
+    // Android 前台服务：常驻通知显示当前连接名。start 为幂等（服务已运行时仅刷新
+    // 通知文案）；启动时机满足 Android 12+ 后台启动限制——此刻应用必在前台
+    // （用户正在操作 UI）。独立任务执行：避免 std RwLock guard 与 await 交叉
+    // 触发 Send 推断问题（guard 已 drop，但 NLL 在新增 await 后不再收敛）
+    #[cfg(target_os = "android")]
+    {
+        let app2 = app.clone();
+        let name2 = profile.name.clone();
+        tauri::async_runtime::spawn(async move {
+            if let Err(e) = crate::android_bridge::start_monitoring_service(&app2, &name2).await {
+                log::warn!("启动/更新前台服务通知失败: {e}");
+            }
+        });
+    }
 
     Ok(profile)
 }

@@ -221,7 +221,7 @@ export function RegistrySettings() {
                 )}
                 <div
                   data-no-drag
-                  className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100"
+                  className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 mobile:opacity-100"
                 >
                   <IconButton title={t("reg.testConnection")} onClick={() => void testRow(r)}>
                     <Gauge size={13} />

@@ -14,6 +14,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { api } from "../lib/api";
+import { useIsAndroid } from "../lib/platform";
 import { isRunningLike } from "../lib/format";
 import { useSettings } from "../lib/settings";
 import type { ContainerDto, ContainerSpec } from "../types/docker";
@@ -46,7 +47,7 @@ const GRID =
   "grid grid-cols-[104px_minmax(170px,1.4fr)_minmax(130px,1fr)_minmax(140px,1fr)_104px_148px] items-center gap-x-3";
 
 /** 卡片网格：窄窗口自动降列数（容器页卡片视图） */
-const CARD_GRID = "grid gap-3 grid-cols-[repeat(auto-fill,minmax(300px,1fr))]";
+const CARD_GRID = "grid gap-3 grid-cols-[repeat(auto-fill,minmax(300px,1fr))] mobile:grid-cols-[repeat(auto-fill,minmax(260px,1fr))] mobile:gap-2.5 mobile:p-3 mobile:pt-2";
 
 /** 卡片/列表视图偏好 key（useViewMode 持久化，纯本地 UI 偏好） */
 const VIEW_KEY = "dockpilot.containers.view";
@@ -71,10 +72,12 @@ export function Containers({
   const [stateFilter, setStateFilter] = useState<"all" | "running" | "stopped">("all");
   const { action } = useContainerActions();
   const { data: settings } = useSettings();
-  // 视图模式：设置默认值（随云同步）+ 页头切换写 localStorage 会话覆盖
+  const isAndroid = useIsAndroid();
+  // 视图模式：设置默认值（随云同步）+ 页头切换写 localStorage 会话覆盖；
+  // Android 无列表横向空间，默认卡片视图（用户手动切换后走会话覆盖）
   const { viewMode, switchViewMode } = useViewMode(
     VIEW_KEY,
-    settings?.containers_default_view === "cards" ? "cards" : "list",
+    settings?.containers_default_view === "cards" || isAndroid ? "cards" : "list",
   );
   // 卡片指标：仅卡片视图轮询（列表视图不产生统计开销）
   const stats = useContainerStats(viewMode === "cards");
@@ -245,10 +248,10 @@ export function Containers({
           </div>
         </div>
       ) : (
-        <div className="flex-1 overflow-auto p-4 pt-2">
-          <div className="overflow-hidden rounded-card border border-edge bg-panel shadow-[var(--app-shadow)]">
+        <div className="flex-1 overflow-auto p-4 pt-2 mobile:p-3 mobile:pt-2">
+          <div className="overflow-hidden rounded-card border border-edge bg-panel shadow-[var(--app-shadow)] mobile:rounded-none mobile:border-x-0">
             <div
-              className={`${GRID} h-8 border-b border-edge bg-panel2/60 px-4 text-[11px] font-medium text-fg3`}
+              className={`${GRID} h-8 border-b border-edge bg-panel2/60 px-4 text-[11px] font-medium text-fg3 mobile:hidden`}
             >
               <div>{t("containers.thState")}</div>
               <div>{t("containers.thName")}</div>
@@ -271,7 +274,7 @@ export function Containers({
               <div
                 key={c.id}
                 onClick={() => onOpen(c.id)}
-                className={`${GRID} group cursor-pointer border-b border-edge/60 px-4 py-2.5 transition-colors last:border-0 hover:bg-hover`}
+                className={`${GRID} group cursor-pointer border-b border-edge/60 px-4 py-2.5 transition-colors last:border-0 hover:bg-hover mobile:block mobile:px-3.5 mobile:py-3 mobile:active:bg-hover`}
               >
                 <div title={c.status}>
                   <div className="flex items-center gap-1.5 text-[12px] text-fg2">
@@ -315,15 +318,22 @@ export function Containers({
                     {c.id.slice(0, 12)}
                   </div>
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 mobile:hidden">
                   <div className="truncate font-mono text-[12px] text-fg2" title={c.image}>
                     {c.image}
                   </div>
                 </div>
-                <PortChips ports={c.ports} />
-                <div className="text-[12px] text-fg3">{timeAgo(c.created)}</div>
+                <div className="mobile:hidden"><PortChips ports={c.ports} /></div>
+                <div className="text-[12px] text-fg3 mobile:hidden">{timeAgo(c.created)}</div>
+                {/* 移动端次行：镜像摘要 + 创建时间（桌面隐藏） */}
+                <div className="hidden mobile:mt-1.5 mobile:flex mobile:min-w-0 mobile:items-center mobile:gap-2">
+                  <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-fg3" title={c.image}>
+                    {c.image}
+                  </span>
+                  <span className="shrink-0 text-[11px] text-fg3">{timeAgo(c.created)}</span>
+                </div>
                 <div
-                  className={`flex items-center justify-end gap-0.5 transition-opacity duration-150 ${isRowPending ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
+                  className={`flex items-center justify-end gap-0.5 transition-opacity duration-150 ${isRowPending ? "opacity-100" : "opacity-0 group-hover:opacity-100 mobile:opacity-100"}`}
                   onClick={(e) => e.stopPropagation()}
                   data-no-drag
                 >

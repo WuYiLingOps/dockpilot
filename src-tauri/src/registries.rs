@@ -192,7 +192,7 @@ pub async fn remove_registry(app: tauri::AppHandle, id: String) -> CmdResult<()>
 
     let dir = secret_store::config_dir(&app)?;
     let backend = SecretBackend::parse(&profile.secret_backend).unwrap_or(SecretBackend::Keyring);
-    if let Err(e) = secret_store::delete_secret(&dir, &secret_key(&id), backend) {
+    if let Err(e) = secret_store::delete_secret_any(&dir, &secret_key(&id), backend) {
         return Err(crate::i18n::tr(
             "err.registryKeyCleanupFailed",
             &[("err", &e.to_string())],
@@ -213,7 +213,7 @@ pub async fn test_registry(
 
     let dir = secret_store::config_dir(&app)?;
     let backend = SecretBackend::parse(&profile.secret_backend).unwrap_or(SecretBackend::Keyring);
-    let password = secret_store::load_secret(&dir, &secret_key(&id), backend)?
+    let password = secret_store::load_secret_any(&dir, &secret_key(&id), backend)?
         .ok_or_else(|| crate::i18n::t("err.registryNoSavedPassword").to_string())?;
 
     // 未显式指定时使用凭据档案中保存的开关
@@ -293,11 +293,13 @@ fn transport_err_prefix() -> String {
 }
 
 fn build_client(skip_tls_verify: bool) -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
-        .danger_accept_invalid_certs(skip_tls_verify)
-        .timeout(std::time::Duration::from_secs(8))
-        .build()
-        .map_err(|e| crate::i18n::tr("err.httpClientCreateFailed", &[("err", &e.to_string())]))
+    // 统一 TLS 基线（rustls-no-provider + ring + webpki 根证书）；
+    // skip_tls_verify 用自实现的 NoVerifier（见 http_client::tls_config）
+    crate::http_client::build_with(
+        Some(std::time::Duration::from_secs(8)),
+        None,
+        skip_tls_verify,
+    )
 }
 
 async fn for_https_then_http(

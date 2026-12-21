@@ -235,7 +235,7 @@ export function ComposeDetail({
                   </div>
                   <PortChips ports={s.ports} />
                   <div
-                    className="flex items-center justify-end gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+                    className="flex items-center justify-end gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 mobile:opacity-100"
                     onClick={(e) => e.stopPropagation()}
                     data-no-drag
                   >

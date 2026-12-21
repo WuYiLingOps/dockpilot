@@ -25,10 +25,10 @@ export function VolumeList({
       desc={t("st.volEmptyHint")}
     />
   ) : (
-    <div className="flex-1 overflow-auto p-4 pt-2">
-      <div className="overflow-hidden rounded-card border border-edge bg-panel shadow-[var(--app-shadow)]">
+    <div className="flex-1 overflow-auto p-4 pt-2 mobile:p-3 mobile:pt-2">
+      <div className="overflow-hidden rounded-card border border-edge bg-panel shadow-[var(--app-shadow)] mobile:rounded-none mobile:border-x-0">
         <div
-          className={`${VOLUME_GRID} h-8 border-b border-edge bg-panel2/60 px-4 text-[11px] font-medium text-fg3`}
+          className={`${VOLUME_GRID} h-8 border-b border-edge bg-panel2/60 px-4 text-[11px] font-medium text-fg3 mobile:hidden`}
         >
           <div>{t("st.name")}</div>
           <div>{t("st.driver")}</div>
@@ -42,18 +42,18 @@ export function VolumeList({
           <div
             key={v.name}
             onClick={() => onOpen(v.name)}
-            className={`${VOLUME_GRID} group cursor-pointer border-b border-edge/60 px-4 py-2.5 transition-colors last:border-0 hover:bg-hover`}
+            className={`${VOLUME_GRID} group cursor-pointer border-b border-edge/60 px-4 py-2.5 transition-colors last:border-0 hover:bg-hover mobile:block mobile:px-3.5 mobile:py-3`}
           >
             <div className="min-w-0">
               <div className="truncate font-medium text-fg" title={v.name}>
                 {v.name}
               </div>
             </div>
-            <div className="truncate font-mono text-[12px] text-fg2">{v.driver}</div>
-            <div className="truncate text-[12px] tabular-nums text-fg2">
+            <div className="truncate font-mono text-[12px] text-fg2 mobile:hidden">{v.driver}</div>
+            <div className="truncate text-[12px] tabular-nums text-fg2 mobile:hidden">
               {formatBytes(v.size)}
             </div>
-            <div>
+            <div className="mobile:hidden">
               {v.in_use ? (
                 <Badge tone="accent" >
                   <span title={v.used_by.join("、")}>
@@ -64,15 +64,29 @@ export function VolumeList({
                 <Badge tone="warn">{t("st.unused")}</Badge>
               )}
             </div>
-            <div className="text-[12px] text-fg3">{timeAgo(rfc3339ToUnix(v.created))}</div>
+            <div className="text-[12px] text-fg3 mobile:hidden">{timeAgo(rfc3339ToUnix(v.created))}</div>
             <div
-              className="truncate font-mono text-[11px] text-fg3"
+              className="truncate font-mono text-[11px] text-fg3 mobile:hidden"
               title={v.mountpoint}
             >
               {v.mountpoint}
             </div>
+            {/* 移动端次行：驱动 · 大小 · 引用 · 时间 + 挂载点（桌面隐藏） */}
+            <div className="hidden mobile:mt-1.5 mobile:flex mobile:min-w-0 mobile:flex-wrap mobile:items-center mobile:gap-2 mobile:text-[11px] mobile:text-fg3">
+              <span className="font-mono">{v.driver}</span>
+              <span className="tabular-nums">{formatBytes(v.size)}</span>
+              {v.in_use ? (
+                <Badge tone="accent">{t("st.nContainers", { n: v.ref_count })}</Badge>
+              ) : (
+                <Badge tone="warn">{t("st.unused")}</Badge>
+              )}
+              <span className="ml-auto shrink-0">{timeAgo(rfc3339ToUnix(v.created))}</span>
+              <span className="w-full truncate font-mono" title={v.mountpoint}>
+                {v.mountpoint}
+              </span>
+            </div>
             <div
-              className="flex items-center justify-end opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+              className="flex items-center justify-end opacity-0 transition-opacity duration-150 group-hover:opacity-100 mobile:opacity-100"
               onClick={(e) => e.stopPropagation()}
               data-no-drag
             >

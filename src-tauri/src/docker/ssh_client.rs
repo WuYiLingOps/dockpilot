@@ -20,6 +20,7 @@ use std::time::Duration;
 
 use russh::client::{self, Handle};
 #[cfg(unix)]
+#[cfg(all(unix, not(target_os = "android")))]
 use russh::keys::agent::client::AgentClient;
 use russh::keys::{
     self, decode_secret_key, load_secret_key, HashAlg, PrivateKeyWithHashAlg,
@@ -453,7 +454,9 @@ async fn authenticate(
 /// 未找到默认私钥时的报错文案：Windows 上 HOME 通常未设（实际读 %USERPROFILE%\.ssh），
 /// 且无 ssh-agent 支持，需引导显式配置
 fn no_default_key_msg() -> String {
-    crate::i18n::t(if cfg!(unix) {
+    crate::i18n::t(if cfg!(target_os = "android") {
+        "err.sshDefaultKeyMissingAndroid"
+    } else if cfg!(unix) {
         "err.sshDefaultKeyMissingUnix"
     } else {
         "err.sshDefaultKeyMissingWindows"
@@ -492,9 +495,9 @@ async fn try_default_keys(handle: &mut Handle<ClientHandler>, user: &str) -> Res
 }
 
 /// 尝试经 ssh-agent 认证（逐个尝试 agent 中的密钥）。
-/// 仅 unix：russh 的 AgentClient::connect_env 走 SSH_AUTH_SOCK（unix 专属 API），
-/// Windows 无此端点形态（OpenSSH agent 为命名管道），按已知限制直接走默认私钥
-#[cfg(unix)]
+/// 仅桌面 unix：russh 的 AgentClient::connect_env 走 SSH_AUTH_SOCK（unix 专属
+/// API）。Windows 为命名管道形态、Android 无 ssh-agent，二者不编译本路径
+#[cfg(all(unix, not(target_os = "android")))]
 async fn try_agent_auth(handle: &mut Handle<ClientHandler>, user: &str) -> Result<(), SshError> {
     let mut agent = AgentClient::connect_env().await.map_err(|e| {
         SshError::Auth(crate::i18n::tr(
@@ -528,8 +531,8 @@ async fn try_agent_auth(handle: &mut Handle<ClientHandler>, user: &str) -> Resul
 }
 
 /// Agent 认证的统一入口：agent 已配置但不可用/无密钥时回退默认私钥，而不是直接报错。
-/// unix 走 ssh-agent；Windows 无 SSH_AUTH_SOCK 形态，直接走默认私钥
-#[cfg(unix)]
+/// 桌面 unix 走 ssh-agent；Windows/Android 无 SSH_AUTH_SOCK 形态，直接走默认私钥
+#[cfg(all(unix, not(target_os = "android")))]
 async fn auth_by_agent(handle: &mut Handle<ClientHandler>, user: &str) -> Result<(), SshError> {
     match try_agent_auth(handle, user).await {
         Ok(()) => Ok(()),
@@ -537,7 +540,13 @@ async fn auth_by_agent(handle: &mut Handle<ClientHandler>, user: &str) -> Result
     }
 }
 
-#[cfg(not(unix))]
+/// Android 无 ssh-agent（无 SSH_AUTH_SOCK 形态），Agent 请求直接走默认私钥回退
+#[cfg(target_os = "android")]
+async fn auth_by_agent(handle: &mut Handle<ClientHandler>, user: &str) -> Result<(), SshError> {
+    try_default_keys(handle, user).await
+}
+
+#[cfg(not(any(unix, target_os = "android")))]
 async fn auth_by_agent(handle: &mut Handle<ClientHandler>, user: &str) -> Result<(), SshError> {
     try_default_keys(handle, user).await
 }
@@ -608,9 +617,9 @@ async fn ki_authenticate(
 // 隧道：本地端点监听 + direct-streamlocal 转发
 // ---------------------------------------------------------------------------
 
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "android")))]
 type LocalListener = tokio::net::UnixListener;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "android"))]
 type LocalListener = tokio::net::TcpListener;
 
 /// 活跃的 russh SSH 会话：profile_id → 会话与本地端点。
@@ -619,7 +628,7 @@ struct SshTunnel {
     handle: Arc<Handle<ClientHandler>>,
     endpoint: String,
     listener_task: tokio::task::JoinHandle<()>,
-    #[cfg(unix)]
+    #[cfg(all(unix, not(target_os = "android")))]
     socket_path: Option<PathBuf>,
 }
 
@@ -668,7 +677,7 @@ pub async fn ensure_with(
             handle,
             endpoint: endpoint.clone(),
             listener_task,
-            #[cfg(unix)]
+            #[cfg(all(unix, not(target_os = "android")))]
             socket_path: Some(local_socket_path(p)),
         },
     );
@@ -819,7 +828,7 @@ pub async fn stop(profile_id: &str) {
             .handle
             .disconnect(Disconnect::ByApplication, "", "en")
             .await;
-        #[cfg(unix)]
+        #[cfg(all(unix, not(target_os = "android")))]
         if let Some(path) = t.socket_path {
             let _ = std::fs::remove_file(path);
         }
@@ -855,12 +864,12 @@ pub async fn stop_all() {
 /// 本地端点：unix 为 $TMPDIR/dockpilot-tunnel-{id}.sock（与系统 ssh 路径同形，
 /// bollard/compose CLI 经 unix:// 使用）；windows 为 127.0.0.1 内核分配的随机端口
 /// （直接 bind :0 由内核分配，无探测-释放竞态）
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "android")))]
 fn local_socket_path(p: &ConnectionProfile) -> PathBuf {
     std::env::temp_dir().join(format!("dockpilot-tunnel-{}.sock", p.id))
 }
 
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "android")))]
 async fn bind_local(p: &ConnectionProfile) -> Result<(String, LocalListener), SshError> {
     let path = local_socket_path(p);
     let _ = std::fs::remove_file(&path);
@@ -873,7 +882,8 @@ async fn bind_local(p: &ConnectionProfile) -> Result<(String, LocalListener), Ss
     Ok((path.to_string_lossy().into_owned(), listener))
 }
 
-#[cfg(windows)]
+/// Android 与 Windows 同构：127.0.0.1 随机端口（Android 无抽象 unix socket）
+#[cfg(any(windows, target_os = "android"))]
 async fn bind_local(_p: &ConnectionProfile) -> Result<(String, LocalListener), SshError> {
     // tokio 的 TcpListener::bind 为异步（与 std 不同；local_addr 是同步的）
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))

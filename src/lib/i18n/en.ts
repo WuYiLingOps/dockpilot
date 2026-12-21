@@ -86,6 +86,15 @@ export const en: Record<MsgKey, string> = {
   "nav.storage": "Storage & Networks",
   "nav.cleanup": "Cleanup",
   "nav.settings": "Settings",
+  // ---- Mobile shell (P2-2) ----
+  "mobile.more": "More",
+  "mobile.connection": "Connection",
+  "mobile.switchConnection": "Switch connection",
+  "mobile.manageConnections": "Manage connections…",
+  "mobile.noConnection": "No connection configured",
+  "mobile.remoteOnlyHint": "The Android build supports remote connections only (SSH / TLS / TCP)",
+
+  // ---- Mobile shell (P2-2) ----
 
   // ---- Sidebar connection footer ----
   "sidebar.switchConnection": "Switch connection",

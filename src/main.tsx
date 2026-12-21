@@ -38,6 +38,8 @@ installGlobalErrorHandlers();
 function setupWindowCorner() {
   const apply = (square: boolean) =>
     document.documentElement.classList.toggle("window-square", square);
+  // Android 无桌面窗口语义（无最大化/圆角），跳过窗口检测
+  if (navigator.userAgent.includes("Android")) return;
   if (navigator.userAgent.includes("Windows NT")) {
     apply(true);
     return;
@@ -60,6 +62,18 @@ function setupWindowCorner() {
   }
 }
 setupWindowCorner();
+
+// Android 平台级初始化：返回键兜底、WebView 版本检测、前后台切换重校验。
+// 仅 Android 执行（桌面/浏览器 mock 无返回键与生命周期事件）
+void import("./lib/platform").then(({ platform }) =>
+  void platform().then((p) => {
+    if (p === "android") {
+      void import("./lib/androidPlatform").then(({ setupAndroid }) =>
+        setupAndroid(queryClient),
+      );
+    }
+  }),
+);
 
 // 不使用 StrictMode：日志/终端等流式副作用依赖挂载-卸载生命周期，
 // 开发期的双重挂载会造成重复订阅

@@ -39,7 +39,7 @@ export function Button({ variant = "ghost", className, type = "button", ...props
   return (
     <button
       className={cn(
-        "inline-flex h-8 select-none items-center justify-center gap-1.5 rounded-btn px-2.5 text-[13px] font-medium transition-colors duration-150 disabled:pointer-events-none disabled:opacity-40",
+        "inline-flex h-8 select-none items-center justify-center gap-1.5 rounded-btn px-2.5 text-[13px] font-medium transition-colors duration-150 disabled:pointer-events-none disabled:opacity-40 mobile:h-11 mobile:px-4 mobile:text-[15px]",
         buttonStyles[variant],
         className,
       )}
@@ -60,7 +60,7 @@ export function IconButton({
       title={title}
       aria-label={title}
       className={cn(
-        "inline-flex h-7 w-7 items-center justify-center rounded-btn text-fg3 transition-colors duration-150 hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-40",
+        "inline-flex h-7 w-7 items-center justify-center rounded-btn text-fg3 transition-colors duration-150 hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-40 mobile:h-11 mobile:w-11",
         className,
       )}
       {...props}
@@ -229,7 +229,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   return (
     <input
       className={cn(
-        "h-8 rounded-ctl border border-edge-strong bg-panel px-2.5 text-[13px] text-fg outline-none transition-shadow placeholder:text-fg3 focus:border-accent focus:ring-[3px] focus:ring-accent/25",
+        "h-8 rounded-ctl border border-edge-strong bg-panel px-2.5 text-[13px] text-fg outline-none transition-shadow placeholder:text-fg3 focus:border-accent focus:ring-[3px] focus:ring-accent/25 mobile:h-11 mobile:px-3",
         className,
       )}
       {...props}
@@ -262,7 +262,7 @@ export function SearchInput({
         placeholder={placeholder ?? t("common.search")}
         data-no-drag
         className={cn(
-          "h-8 w-full rounded-ctl border border-edge-strong bg-panel pl-7 pr-7 text-[13px] text-fg outline-none transition-shadow placeholder:text-fg3 focus:border-accent focus:ring-[3px] focus:ring-accent/25",
+          "h-8 w-full rounded-ctl border border-edge-strong bg-panel pl-7 pr-7 text-[13px] text-fg outline-none transition-shadow placeholder:text-fg3 focus:border-accent focus:ring-[3px] focus:ring-accent/25 mobile:h-11",
           value && "pr-7",
         )}
       />
@@ -289,7 +289,7 @@ export function Select({
   return (
     <div className={cn("relative", className)}>
       <select
-        className="h-8 w-full appearance-none rounded-ctl border border-edge-strong bg-panel pl-2.5 pr-7 text-[13px] text-fg outline-none transition-shadow focus:border-accent focus:ring-[3px] focus:ring-accent/25"
+        className="h-8 w-full appearance-none rounded-ctl border border-edge-strong bg-panel pl-2.5 pr-7 text-[13px] text-fg outline-none transition-shadow focus:border-accent focus:ring-[3px] focus:ring-accent/25 mobile:h-11 mobile:text-[16px]"
         {...props}
       >
         {children}
@@ -327,6 +327,7 @@ export function Checkbox({
       className={cn(
         "inline-flex select-none items-center gap-1.5 text-[13px] text-fg2",
         disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer",
+        "mobile:gap-2 mobile:py-1.5 mobile:text-[15px]",
       )}
     >
       <CheckDot checked={checked} disabled={disabled} />
@@ -361,6 +362,8 @@ export function Switch({
         checked
           ? "bg-accent hover:bg-accent/90"
           : "border border-edge-strong bg-panel2 hover:bg-hover",
+        // 触屏热区：透明外扩（视觉不变），44px 命中
+        "mobile:before:absolute mobile:before:-inset-3 mobile:before:content-['']",
       )}
     >
       <span
@@ -433,7 +436,7 @@ export function SegmentedControl<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="inline-flex items-center gap-0.5 rounded-ctl bg-panel2 p-0.5">
+    <div className="inline-flex items-center gap-0.5 rounded-ctl bg-panel2 p-0.5 mobile:max-w-full mobile:overflow-x-auto">
       {options.map((o) => (
         <button
           key={o.key}
@@ -442,7 +445,7 @@ export function SegmentedControl<T extends string>({
           aria-label={o.icon ? o.label : undefined}
           onClick={() => onChange(o.key)}
           className={cn(
-            "h-6.5 rounded-[5px] text-[12px] font-medium transition-colors duration-150",
+            "h-6.5 rounded-[5px] text-[12px] font-medium transition-colors duration-150 mobile:h-10 mobile:shrink-0 mobile:px-3 mobile:text-[14px]",
             // cn 不合并类：图标段落（去 padding 定宽居中）与文字段落（px-3）按分支二选一，
             // 不能同属性叠写，否则 Tailwind v4 样式表里后定义的 px-3 会盖掉 px-0
             o.icon ? "flex w-8 items-center justify-center" : "px-3",
@@ -491,24 +494,26 @@ export function Modal({
   if (!open) return null;
   return (
     <div
-      className="animate-fade fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[2px]"
+      className="animate-fade fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[2px] mobile:flex-col mobile:items-stretch mobile:justify-stretch mobile:p-0"
       onClick={onClose}
     >
       <div
         className={cn(
           "animate-pop w-full rounded-xl border border-edge bg-panel p-5 shadow-[var(--app-shadow)]",
           size === "md" ? "max-w-md" : "max-w-2xl",
+          // 移动端：全屏页形态——吸顶标题、中部滚动、吸底 footer（无圆角边框）
+          "mobile:flex mobile:h-dvh mobile:flex-col mobile:rounded-none mobile:border-0 mobile:p-0 mobile:shadow-none",
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-[15px] font-semibold text-fg">{title}</h3>
+        <div className="mb-3 flex items-center justify-between mobile:sticky mobile:top-0 mobile:z-10 mobile:shrink-0 mobile:border-b mobile:border-edge mobile:bg-panel mobile:pb-3 mobile:pt-[max(0.75rem,var(--safe-top,0px))]">
+          <h3 className="text-[15px] font-semibold text-fg mobile:text-[17px]">{title}</h3>
           <IconButton title={t("common.close")} onClick={onClose}>
             <X size={16} />
           </IconButton>
         </div>
-        <div className="text-[13px] text-fg2">{children}</div>
-        {footer && <div className="mt-5 flex justify-end gap-2">{footer}</div>}
+        <div className="text-[13px] text-fg2 mobile:min-h-0 mobile:flex-1 mobile:overflow-y-auto mobile:px-5 mobile:py-4 mobile:text-[15px]">{children}</div>
+        {footer && <div className="mt-5 flex justify-end gap-2 mobile:sticky mobile:bottom-0 mobile:shrink-0 mobile:border-t mobile:border-edge mobile:bg-panel mobile:justify-stretch mobile:px-5 mobile:pb-[max(0.75rem,var(--safe-bottom,0px))] mobile:pt-3 [&>*]:mobile:flex-1 [&>*]:mobile:py-2.5">{footer}</div>}
       </div>
     </div>
   );
@@ -632,7 +637,7 @@ export function PageHeader({
   return (
     <div
       {...withDragRegion()}
-      className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-edge bg-panel py-1 pl-4 pr-0"
+      className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-edge bg-panel py-1 pl-4 pr-0 mobile:py-2 mobile:pl-4 mobile:pr-4"
     >
       <div className="flex min-w-0 items-baseline gap-2.5">
         <h1 className="truncate text-[15px] font-semibold text-fg" title={title}>
@@ -642,7 +647,7 @@ export function PageHeader({
       </div>
       {children && (
         <div
-          className="mr-[8.25rem] flex max-w-full grow flex-wrap items-center justify-end gap-2"
+          className="mr-[8.25rem] flex max-w-full grow flex-wrap items-center justify-end gap-2 mobile:mr-0"
           data-no-drag
         >
           {children}

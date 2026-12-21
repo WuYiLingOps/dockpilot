@@ -118,8 +118,13 @@ pub async fn export_container_logs(
         }
     }
     let size = buf.len() as u64;
-    tokio::fs::write(&path, buf)
-        .await
-        .map_err(|e| crate::i18n::tr("err.writeFileFailed", &[("err", &e.to_string())]))?;
+    // content://（Android SAF 目标）：走 host_file 抽象；桌面直接写
+    if crate::host_file::is_content_uri(&path) {
+        crate::host_file::write_all(&path, buf.as_bytes())?;
+    } else {
+        tokio::fs::write(&path, buf)
+            .await
+            .map_err(|e| crate::i18n::tr("err.writeFileFailed", &[("err", &e.to_string())]))?;
+    }
     Ok(size)
 }

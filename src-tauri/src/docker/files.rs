@@ -167,6 +167,11 @@ pub async fn container_download_file<R: tauri::Runtime>(
     if dest.trim().is_empty() {
         return Err(crate::i18n::t("err.chooseSaveLocation").into());
     }
+    // content://（Android SAF）不支持逐条目落盘：移动端下载统一写应用缓存目录，
+    // 由前端组合（单文件 → shareFile；目录 → copyCacheDirToTree）
+    if crate::host_file::is_content_uri(&dest) {
+        return Err(crate::i18n::t("err.exportToCacheRequired").into());
+    }
     log::info!(
         "{}",
         crate::i18n::tr(
@@ -388,6 +393,30 @@ pub async fn container_upload_file<R: tauri::Runtime>(
         )
     );
 
+    // content://（Android SAF 选择器）：SAF 内容无法直接路径读取，先逐个
+    // 整读进缓存临时文件（上传上限 512MB 校验在打包后统一执行），打包后即删
+    let mut tmp_cleanups: Vec<std::path::PathBuf> = Vec::new();
+    let mut staged_paths: Vec<String> = Vec::new();
+    for p in &local_paths {
+        if crate::host_file::is_content_uri(p) {
+            let data = crate::host_file::read_limited(p, MAX_TRANSFER_BYTES as u64)?;
+            let tmp = app
+                .path()
+                .app_cache_dir()
+                .map_err(|e| crate::i18n::tr("err.cacheDirFailed", &[("err", &e.to_string())]))?
+                .join(format!("upload-{}", crate::host_file::file_name(p)));
+            tokio::fs::write(&tmp, &data).await.map_err(|e| {
+                crate::i18n::tr("err.tmpFileWriteFailed", &[("err", &e.to_string())])
+            })?;
+            drop(data);
+            tmp_cleanups.push(tmp.clone());
+            staged_paths.push(tmp.to_string_lossy().into_owned());
+        } else {
+            staged_paths.push(p.clone());
+        }
+    }
+    let local_paths = staged_paths;
+
     // 同步打包（本地磁盘 IO）；打包失败直接报错
     let packed = tauri::async_runtime::spawn_blocking(move || -> Result<Vec<u8>, String> {
         let mut builder = tar::Builder::new(Vec::new());
@@ -418,6 +447,12 @@ pub async fn container_upload_file<R: tauri::Runtime>(
     })
     .await
     .map_err(|e| crate::i18n::tr("err.packTaskFailed", &[("err", &e.to_string())]))??;
+    // SAF 暂存文件用后即删（失败仅记日志，不阻断上传）
+    for tmp in &tmp_cleanups {
+        if let Err(e) = std::fs::remove_file(tmp) {
+            log::debug!("清理上传暂存文件失败 {}: {e}", tmp.display());
+        }
+    }
 
     if packed.len() > MAX_TRANSFER_BYTES {
         return Err(crate::i18n::t("err.uploadTooLarge").into());

@@ -1241,6 +1241,31 @@ volumes:
           return Promise.resolve();
         case "plugin:log|log":
           return Promise.resolve();
+        // ---- 平台（P2-7：?platform=android / localStorage 预览移动端 Shell）----
+        case "platform": {
+          const override =
+            new URLSearchParams(location.search).get("platform") ||
+            localStorage.getItem("dockpilot.platform");
+          return Promise.resolve(override || "linux");
+        }
+        // ---- Android 桥接插件（移动端走查用，能力桩返回成功）----
+        case "plugin:dockpilot-bridge|ping":
+          return Promise.resolve({ pong: true });
+        case "plugin:dockpilot-bridge|start_monitoring_service":
+        case "plugin:dockpilot-bridge|update_monitoring_service":
+        case "plugin:dockpilot-bridge|stop_monitoring_service":
+        case "plugin:dockpilot-bridge|persist_tree_uri":
+        case "plugin:dockpilot-bridge|delete_tree":
+        case "plugin:dockpilot-bridge|copy_cache_dir_to_tree":
+        case "plugin:dockpilot-bridge|share_file":
+        case "plugin:dockpilot-bridge|share_text":
+          return Promise.resolve();
+        case "plugin:dockpilot-bridge|copy_tree_to_cache":
+          return Promise.resolve({ target: "/mock/cache/dir", errors: "" });
+        // ---- process（返回键兜底 exit）----
+        case "plugin:process|exit":
+          console.info("[tauri-mock] process.exit requested (mock: no-op)");
+          return Promise.resolve();
         default:
           console.warn("[tauri-mock] unhandled invoke:", cmd, args);
           return Promise.resolve();

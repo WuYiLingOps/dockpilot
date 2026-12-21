@@ -155,3 +155,11 @@ fn notify_if_abnormal(
     use tauri_plugin_notification::NotificationExt;
     let _ = app.notification().builder().title(title).body(body).show();
 }
+
+/// Android 前台恢复（RunEvent::Resumed）：通知前端失效查询缓存并重订阅。
+/// P1-7 会在此补充连接重建；P0 先保证事件链路编译与基础通知
+#[cfg(target_os = "android")]
+pub fn notify_resumed(app: &tauri::AppHandle) {
+    use tauri::Emitter;
+    let _ = app.emit("app-resumed", ());
+}

@@ -3,7 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/tauri.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
     <title>DockPilot</title>
     <script>
       // 首帧前同步主题与界面语言，避免闪白/闪黑与标题、界面语言闪错
@@ -19,6 +22,14 @@
           }
           document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
           document.title = lang === "zh" ? "DockPilot — Docker 桌面管理" : "DockPilot — Docker Desktop Manager";
+          // 平台标记首帧前落 class：移动端样式（100dvh/安全区/hover 降级）避免闪烁。
+          // 仅 mock 覆盖（?platform=android / localStorage）在浏览器生效；
+          // Tauri Android 由 resolvedPlatform() 按后端 platform() 判定
+          var mp = new URLSearchParams(location.search).get("platform")
+            || localStorage.getItem("dockpilot.platform");
+          if (mp === "android") {
+            document.documentElement.classList.add("platform-mobile");
+          }
         } catch (e) {}
       })();
     </script>

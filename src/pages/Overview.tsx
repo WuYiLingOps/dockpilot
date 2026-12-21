@@ -119,7 +119,7 @@ function Card({
         {title}
         {extra && <div className="ml-auto flex items-center gap-2">{extra}</div>}
       </div>
-      <div className="min-w-0 flex-1 p-4">{children}</div>
+      <div className="min-w-0 flex-1 p-4 mobile:p-3">{children}</div>
     </section>
   );
 }
@@ -840,9 +840,9 @@ export function Overview({
           <Spinner className="h-6 w-6" />
         </div>
       ) : (
-        <div className="flex flex-1 flex-col gap-3 overflow-auto p-4 pt-2">
+        <div className="flex flex-1 flex-col gap-3 overflow-auto p-4 pt-2 mobile:gap-2.5 mobile:p-3 mobile:pt-2">
           {/* 引擎状态条：关键项一行速览，完整信息在弹窗 */}
-          <section className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 rounded-card border border-edge bg-panel px-4 py-3 shadow-[var(--app-shadow)]">
+          <section className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 rounded-card border border-edge bg-panel px-4 py-3 shadow-[var(--app-shadow)] mobile:gap-x-3 mobile:px-3 mobile:py-2.5">
             <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-fg2">
               <StatusDot
                 state={d ? "running" : info.isError ? "dead" : "created"}
@@ -884,7 +884,7 @@ export function Overview({
                 />
               ))}
               <div className="flex gap-4 pt-1 text-[10px] tabular-nums text-fg3">
-                <div className="w-40 shrink-0 sm:w-52" />
+                <div className="w-40 shrink-0 sm:w-52 mobile:w-24" />
                 <div className="flex min-w-0 flex-1 justify-between">
                   {timeLabels.map((l, i) => (
                     <span key={i}>{l}</span>

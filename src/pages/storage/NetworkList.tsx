@@ -25,10 +25,10 @@ export function NetworkList({
       desc={t("st.netEmptyHint")}
     />
   ) : (
-    <div className="flex-1 overflow-auto p-4 pt-2">
-      <div className="overflow-hidden rounded-card border border-edge bg-panel shadow-[var(--app-shadow)]">
+    <div className="flex-1 overflow-auto p-4 pt-2 mobile:p-3 mobile:pt-2">
+      <div className="overflow-hidden rounded-card border border-edge bg-panel shadow-[var(--app-shadow)] mobile:rounded-none mobile:border-x-0">
         <div
-          className={`${NETWORK_GRID} h-8 border-b border-edge bg-panel2/60 px-4 text-[11px] font-medium text-fg3`}
+          className={`${NETWORK_GRID} h-8 border-b border-edge bg-panel2/60 px-4 text-[11px] font-medium text-fg3 mobile:hidden`}
         >
           <div>{t("st.name")}</div>
           <div>{t("st.driver")}</div>
@@ -42,7 +42,7 @@ export function NetworkList({
           <div
             key={n.id || n.name}
             onClick={() => onOpen(n.name)}
-            className={`${NETWORK_GRID} group cursor-pointer border-b border-edge/60 px-4 py-2.5 transition-colors last:border-0 hover:bg-hover`}
+            className={`${NETWORK_GRID} group cursor-pointer border-b border-edge/60 px-4 py-2.5 transition-colors last:border-0 hover:bg-hover mobile:block mobile:px-3.5 mobile:py-3`}
           >
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
@@ -53,9 +53,9 @@ export function NetworkList({
               </div>
               <div className="truncate font-mono text-[11px] text-fg3">{shortId(n.id)}</div>
             </div>
-            <div className="truncate font-mono text-[12px] text-fg2">{n.driver}</div>
-            <div className="text-[12px] text-fg2">{n.scope || "-"}</div>
-            <div className="min-w-0">
+            <div className="truncate font-mono text-[12px] text-fg2 mobile:hidden">{n.driver}</div>
+            <div className="text-[12px] text-fg2 mobile:hidden">{n.scope || "-"}</div>
+            <div className="min-w-0 mobile:hidden">
               {n.subnet || n.gateway ? (
                 <>
                   <div className="truncate font-mono text-[11px] text-fg2" title={n.subnet ?? ""}>
@@ -69,16 +69,27 @@ export function NetworkList({
                 <span className="text-[12px] text-fg3">{t("st.autoAssigned")}</span>
               )}
             </div>
-            <div className="text-[12px] tabular-nums text-fg2">
+            <div className="text-[12px] tabular-nums text-fg2 mobile:hidden">
               {n.containers.length > 0 ? t("storage.nContainersShort", { n: n.containers.length }) : "0"}
             </div>
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1 mobile:hidden">
               {n.built_in && <Badge>{t("st.builtIn")}</Badge>}
               {n.enable_ipv6 && <Badge tone="accent">IPv6</Badge>}
               {!n.built_in && !n.enable_ipv6 && <span className="text-fg3">—</span>}
             </div>
+            {/* 移动端次行：驱动/范围/子网/容器/标签（桌面隐藏） */}
+            <div className="hidden mobile:mt-1.5 mobile:flex mobile:min-w-0 mobile:flex-wrap mobile:items-center mobile:gap-2 mobile:text-[11px] mobile:text-fg3">
+              <span className="font-mono">{n.driver}</span>
+              <span>{n.scope || "-"}</span>
+              {n.subnet && <span className="truncate font-mono">{n.subnet}</span>}
+              <span className="tabular-nums">
+                {n.containers.length > 0 ? t("storage.nContainersShort", { n: n.containers.length }) : "0"}
+              </span>
+              {n.built_in && <Badge>{t("st.builtIn")}</Badge>}
+              {n.enable_ipv6 && <Badge tone="accent">IPv6</Badge>}
+            </div>
             <div
-              className="flex items-center justify-end opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+              className="flex items-center justify-end opacity-0 transition-opacity duration-150 group-hover:opacity-100 mobile:opacity-100"
               onClick={(e) => e.stopPropagation()}
               data-no-drag
             >

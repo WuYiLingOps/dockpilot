@@ -35,7 +35,7 @@ import { formatBytes, timeAgo } from "../../lib/format";
 import { useT } from "../../lib/i18n";
 import type { MsgKey } from "../../lib/i18n/zh";
 import { useSettings, useUpdateSettings } from "../../lib/settings";
-import { useIsWindows } from "../../lib/platform";
+import { useIsAndroid, useIsWindows } from "../../lib/platform";
 import { useTheme, type ThemeMode } from "../../lib/theme";
 import type { AppSettings } from "../../types/settings";
 import { Button, IconButton, SearchInput, Select, Spinner, Switch } from "../ui";
@@ -359,6 +359,7 @@ export function SettingsDialog({
   const [active, setActive] = useState<SettingsCategory>("app");
   const [search, setSearch] = useState("");
   const isWindows = useIsWindows();
+  const isAndroid = useIsAndroid();
 
   const { data: settings } = useSettings();
   const update = useUpdateSettings();
@@ -385,8 +386,10 @@ export function SettingsDialog({
     if (!open) setSearch("");
   }, [open]);
 
-  // 镜像加速面向 Linux 本机 daemon（/etc/docker/daemon.json），Windows 版隐藏
-  const available = CATEGORIES.filter((c) => !(isWindows && c.key === "mirror"));
+  // 镜像加速面向 Linux 本机 daemon（/etc/docker/daemon.json），Windows/Android 隐藏
+  const available = CATEGORIES.filter(
+    (c) => !((isWindows || isAndroid) && c.key === "mirror"),
+  );
   const q = search.trim().toLowerCase();
   const visible = available.filter(
     (c) =>
@@ -458,22 +461,25 @@ export function SettingsDialog({
                 onChange={(v) => patch({ auto_check_updates: v })}
               />
             </Row>
-            <Row
-              label={t("settings.closeAction")}
-              desc={t("settings.closeActionDesc")}
-            >
-              <Select
-                value={settings?.close_action ?? "ask"}
-                className="w-36"
-                onChange={(e) =>
-                  patch({ close_action: e.target.value as AppSettings["close_action"] })
-                }
+            {/* 关闭行为仅桌面有意义（Android 无窗口关闭，返回键/前台服务由系统管理） */}
+            {!isAndroid && (
+              <Row
+                label={t("settings.closeAction")}
+                desc={t("settings.closeActionDesc")}
               >
-                <option value="ask">{t("closePrompt.ask")}</option>
-                <option value="minimize">{t("closePrompt.minimize")}</option>
-                <option value="exit">{t("closePrompt.exit")}</option>
-              </Select>
-            </Row>
+                <Select
+                  value={settings?.close_action ?? "ask"}
+                  className="w-36"
+                  onChange={(e) =>
+                    patch({ close_action: e.target.value as AppSettings["close_action"] })
+                  }
+                >
+                  <option value="ask">{t("closePrompt.ask")}</option>
+                  <option value="minimize">{t("closePrompt.minimize")}</option>
+                  <option value="exit">{t("closePrompt.exit")}</option>
+                </Select>
+              </Row>
+            )}
           </Card>
         );
       case "appearance":
@@ -615,19 +621,22 @@ export function SettingsDialog({
 
   return (
     <div
-      className="animate-fade fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-6 backdrop-blur-[2px]"
+      className="animate-fade fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-6 backdrop-blur-[2px] mobile:flex-col mobile:items-stretch mobile:justify-stretch mobile:p-0"
       onClick={onClose}
     >
       <div
-        className="animate-pop flex h-[min(640px,100%)] w-full max-w-[880px] overflow-hidden rounded-xl border border-edge bg-panel shadow-[var(--app-shadow)]"
+        className="animate-pop flex h-[min(640px,100%)] w-full max-w-[880px] overflow-hidden rounded-xl border border-edge bg-panel shadow-[var(--app-shadow)] mobile:h-dvh mobile:max-w-none mobile:flex-col mobile:rounded-none mobile:border-0 mobile:shadow-none"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* 左侧：搜索 + 分类导航 */}
-        <div className="flex w-52 shrink-0 flex-col border-r border-edge bg-panel2/40">
-          <div className="p-3 pb-2">
+        {/* 左侧：搜索 + 分类导航（移动端转为顶部横滚 tab） */}
+        <div className="flex w-52 shrink-0 flex-col border-r border-edge bg-panel2/40 mobile:w-full mobile:flex-row mobile:items-center mobile:border-b mobile:border-r-0 mobile:bg-panel">
+          <div className="p-3 pb-2 mobile:w-44 mobile:shrink-0 mobile:pb-2 mobile:pt-[max(0.5rem,var(--safe-top,0px))]">
             <SearchInput value={search} onChange={setSearch} placeholder={t("settings.searchPlaceholder")} />
           </div>
-          <nav className="flex-1 space-y-0.5 overflow-auto px-2 pb-3" data-no-drag>
+          <nav
+            className="flex-1 space-y-0.5 overflow-auto px-2 pb-3 mobile:flex mobile:min-h-11 mobile:flex-1 mobile:flex-row mobile:items-center mobile:gap-1 mobile:space-y-0 mobile:overflow-x-auto mobile:overflow-y-hidden mobile:px-2 mobile:pb-2 [&_button]:mobile:w-auto [&_button]:mobile:shrink-0 [&_button]:mobile:whitespace-nowrap"
+            data-no-drag
+          >
             {visible.map(({ key, labelKey, icon: Icon }) => (
               <button
                 key={key}
