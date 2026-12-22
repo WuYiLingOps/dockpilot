@@ -147,7 +147,9 @@ jobs:
       - uses: android-actions/setup-android@v4
 
       - name: 安装 NDK
-        run: sdkmanager --install "ndk;27.2.12479018" > /dev/null
+        run: |
+          sdkmanager --install "ndk;27.2.12479018" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -159,10 +161,17 @@ jobs:
           workspaces: src-tauri
           key: android
 
+      # 直接 cargo check 不会走 tauri android build 的 NDK 工具链推导，
+      # 需显式提供 cc-rs 使用的 NDK Clang 路径，否则 ring 等 C 依赖找不到编译器
       - name: 编译检查（aarch64）
         run: cargo check --manifest-path src-tauri/Cargo.toml --target aarch64-linux-android
         env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
           NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+          CC_aarch64_linux_android: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang
+          CXX_aarch64_linux_android: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++
+          AR_aarch64_linux_android: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar
+          RANLIB_aarch64_linux_android: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ranlib
 
   ssh-smoke:
     name: SSH 冒烟（sshd 容器 × russh 密码认证）
