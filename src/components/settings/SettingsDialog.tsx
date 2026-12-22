@@ -36,6 +36,7 @@ import { useT } from "../../lib/i18n";
 import type { MsgKey } from "../../lib/i18n/zh";
 import { useSettings, useUpdateSettings } from "../../lib/settings";
 import { useIsAndroid, useIsWindows } from "../../lib/platform";
+import { Eraser, Network } from "lucide-react";
 import { useTheme, type ThemeMode } from "../../lib/theme";
 import type { AppSettings } from "../../types/settings";
 import { Button, IconButton, SearchInput, Select, Spinner, Switch } from "../ui";
@@ -351,10 +352,16 @@ export function SettingsDialog({
   open,
   onClose,
   initialCategory,
+  /** 移动端专属入口：跳转空间清理页（先关弹窗再切页） */
+  onOpenCleanup,
+  /** 移动端专属入口：唤起连接切换面板 */
+  onOpenConnectionSheet,
 }: {
   open: boolean;
   onClose: () => void;
   initialCategory?: SettingsCategory;
+  onOpenCleanup?: () => void;
+  onOpenConnectionSheet?: () => void;
 }) {
   const [active, setActive] = useState<SettingsCategory>("app");
   const [search, setSearch] = useState("");
@@ -671,6 +678,37 @@ export function SettingsDialog({
 
         {/* 右侧：分类标题 + 内容 */}
         <div className="flex min-w-0 flex-1 flex-col">
+        {/* 移动端专属入口：空间清理 / 切换连接（原「更多」面板项收编进设置） */}
+        {isAndroid && (
+          <div className="grid shrink-0 grid-cols-2 gap-2.5 border-b border-edge px-4 py-3">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenCleanup?.();
+              }}
+              className="mobile-pressable flex items-center gap-2.5 rounded-card bg-panel2 px-4 py-3 text-left active:bg-hover"
+            >
+              <Eraser size={18} className="shrink-0 text-fg2" />
+              <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-fg">
+                {t("nav.cleanup")}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenConnectionSheet?.();
+              }}
+              className="mobile-pressable flex items-center gap-2.5 rounded-card bg-panel2 px-4 py-3 text-left active:bg-hover"
+            >
+              <Network size={18} className="shrink-0 text-fg2" />
+              <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-fg">
+                {t("mobile.switchConnection")}
+              </span>
+            </button>
+          </div>
+        )}
           <div className="flex h-12 shrink-0 items-center justify-between border-b border-edge px-4">
             <div className="min-w-0">
               <h2 className="text-[14px] font-semibold text-fg">{t(activeDef.labelKey)}</h2>

@@ -9,14 +9,12 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { useQuery } from "@tanstack/react-query";
 import {
   Boxes,
-  Check,
-  Eraser,
   HardDrive,
   Image as ImageIcon,
   KeyRound,
   LayoutDashboard,
   Layers,
-  MoreHorizontal,
+  Check,
   Network,
   RefreshCw,
   Settings,
@@ -30,17 +28,14 @@ import type { ConnectionKind } from "../types/settings";
 import type { PageKey } from "./Sidebar";
 
 /** 底部导航项：概览/容器/镜像/编排/更多（其余页面收进 More Sheet） */
+/** 底部 6 Tab：概览/容器/镜像/编排/存储/设置（设置点击唤起弹窗，
+    空间清理与切换连接收进设置弹窗的移动端专属入口） */
 const TABS: { key: PageKey; labelKey: Parameters<TFunc>[0]; icon: typeof Boxes }[] = [
   { key: "overview", labelKey: "nav.overview", icon: LayoutDashboard },
   { key: "containers", labelKey: "nav.containers", icon: Boxes },
   { key: "images", labelKey: "nav.images", icon: ImageIcon },
   { key: "compose", labelKey: "nav.compose", icon: Layers },
-];
-
-/** 更多面板项：清理/存储/设置（低频页不占底栏） */
-const MORE_ITEMS: { key: PageKey; labelKey: Parameters<TFunc>[0]; icon: typeof Boxes }[] = [
   { key: "storage", labelKey: "nav.storage", icon: HardDrive },
-  { key: "cleanup", labelKey: "nav.cleanup", icon: Eraser },
   { key: "settings", labelKey: "nav.settings", icon: Settings },
 ];
 
@@ -96,7 +91,6 @@ export function MobileShell({
   children: React.ReactNode;
 }) {
   const t = useT();
-  const [moreOpen, setMoreOpen] = useState(false);
   const [connOpen, setConnOpen] = useState(false);
   const [backStack, setBackStack] = useState<BackEntry[]>([]);
 
@@ -119,12 +113,15 @@ export function MobileShell({
 
   // 导航栈接入系统返回键：经 window 事件桥接 androidPlatform 的根级兜底。
   // 栈非空时拦截（dispatchEvent 返回 false 阻止默认退出）
+  // 设置弹窗「切换连接」入口 → 唤起本 Shell 的连接面板（经事件桥解耦）
+  useEffect(() => {
+    const open = () => setConnOpen(true);
+    window.addEventListener("dockpilot-open-connections", open);
+    return () => window.removeEventListener("dockpilot-open-connections", open);
+  }, []);
+
   useEffect(() => {
     const onAndroidBack = () => {
-      if (moreOpen) {
-        setMoreOpen(false);
-        return true;
-      }
       if (connOpen) {
         setConnOpen(false);
         return true;
@@ -139,7 +136,7 @@ export function MobileShell({
       onAndroidBack();
     });
     return () => window.removeEventListener("dockpilot-back", () => {});
-  }, [moreOpen, connOpen, backStack.length, popBack]);
+  }, [connOpen, backStack.length, popBack]);
 
   const settingsQuery = useQuery({
     queryKey: ["settings"],
@@ -152,8 +149,6 @@ export function MobileShell({
       ? activeConnection(settingsQuery.data)
       : null,
   };
-
-  const tabKeys = TABS.map((x) => x.key);
 
   return (
     <NavStackContext.Provider value={{ pushBack, popBack, stackDepth: backStack.length }}>
@@ -199,68 +194,17 @@ export function MobileShell({
               icon={<tab.icon size={22} strokeWidth={page === tab.key ? 2.2 : 1.7} />}
               label={t(tab.labelKey)}
               onClick={() => {
+                if (tab.key === "settings") {
+                  // 设置为弹窗：不切页（与桌面侧栏行为一致）
+                  onOpenSettings();
+                  return;
+                }
                 onPage(tab.key);
-                setMoreOpen(false);
               }}
             />
           ))}
-          <NavTab
-            active={moreOpen || !tabKeys.includes(page)}
-            icon={<MoreHorizontal size={22} strokeWidth={1.7} />}
-            label={t("mobile.more")}
-            onClick={() => setMoreOpen((v) => !v)}
-          />
         </nav>
         </div>
-
-        {/* 更多面板（底部上滑） */}
-        {moreOpen && (
-          <>
-            <div
-              className="absolute inset-0 z-[55] animate-fade bg-black/30"
-              onClick={() => setMoreOpen(false)}
-            />
-            <div className="absolute inset-x-0 bottom-0 z-[60] animate-pop rounded-t-2xl border-t border-edge bg-panel pb-[max(12px,var(--safe-bottom,0px))] shadow-[var(--app-shadow)]">
-              <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-edge-strong" />
-              <div className="py-2">
-                {MORE_ITEMS.map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => {
-                      if (item.key === "settings") {
-                        // 设置为弹窗：不切页（页面上下文保持，与桌面侧栏行为一致）
-                        onOpenSettings();
-                      } else {
-                        onPage(item.key);
-                      }
-                      setMoreOpen(false);
-                    }}
-                    className={cn(
-                      "flex w-full items-center gap-3 px-5 py-3.5 text-left text-[15px] active:bg-hover",
-                      page === item.key ? "text-accent" : "text-fg",
-                    )}
-                  >
-                    <item.icon size={20} strokeWidth={1.7} />
-                    {t(item.labelKey)}
-                    {page === item.key && <Check size={16} className="ml-auto text-accent" />}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setConnOpen(true);
-                    setMoreOpen(false);
-                  }}
-                  className="flex w-full items-center gap-3 px-5 py-3.5 text-left text-[15px] text-fg active:bg-hover"
-                >
-                  <Network size={20} strokeWidth={1.7} />
-                  {t("mobile.switchConnection")}
-                </button>
-              </div>
-            </div>
-          </>
-        )}
 
         {/* 连接切换面板 */}
         {connOpen && (

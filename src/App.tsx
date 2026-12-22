@@ -315,6 +315,17 @@ export default function App() {
           open={settingsDlg.open}
           initialCategory={settingsDlg.category}
           onClose={() => setSettingsDlg({ open: false })}
+          onOpenCleanup={() => {
+            setSettingsDlg({ open: false });
+            setPage("cleanup");
+            setSelectedId(null);
+            setSelectedProject(null);
+          }}
+          onOpenConnectionSheet={() => {
+            // 由 MobileShell 顶栏胶囊同款面板承接：复用 connDlgOpen 不合适
+            // （那是完整连接管理弹窗），改经 shell 内部事件桥唤起轻量面板
+            window.dispatchEvent(new CustomEvent("dockpilot-open-connections"));
+          }}
         />
       </div>
     );
