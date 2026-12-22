@@ -1,9 +1,9 @@
 ﻿#Requires -Version 5.1
 #********************************************************************
 #FileName:      management.ps1
-#Description:   DockPilot 打包/安装/卸载/编译测试脚本（management.sh 的 Windows 版）
-#Usage:         .\management.ps1 [build [版本号] | version <版本号> | install | uninstall |
-#               dev | test | cargo-test | check | clippy | -h|--help]
+#Description:   DockPilot 打包/安装/卸载脚本（management.sh 的 Windows 版）
+#Usage:         .\management.ps1 [build [版本号] | version [版本号] | install | uninstall |
+#               dev | -h|--help]
 #Note:          首次运行被执行策略拦截时：
 #               powershell -ExecutionPolicy Bypass -File .\management.ps1 <命令>
 #********************************************************************
@@ -253,7 +253,7 @@ function Update-AppVersion([string]$NewVersion) {
     [IO.File]::WriteAllText($rustLockPath, $text, $Utf8NoBom)
 
     # tauri.conf.json 的 bundle.android.versionCode（major*1e6+minor*1e3+patch，随版本递增）
-    $confPath = Join-Path $ProjectDir 'src-tauri	auri.conf.json'
+    $confPath = Join-Path $ProjectDir 'src-tauri\tauri.conf.json'
     $conf = Get-Content $confPath -Raw | ConvertFrom-Json
     $parts = $NewVersion.Split('.')
     $versionCode = [int]$parts[0] * 1000000 + [int]$parts[1] * 1000 + [int]$parts[2]
@@ -432,58 +432,28 @@ function Invoke-Dev {
     & npm run tauri dev
 }
 
-# 前端测试（vitest run）
-function Invoke-FrontendTest {
-    Set-Location $ProjectDir
-    Initialize-BuildEnvironment
-    if (-not (Test-Path -LiteralPath (Join-Path $ProjectDir 'node_modules'))) {
-        Write-Status "安装前端依赖 (npm install)..." 0
-        & npm install
-        Assert-LastExitCode "前端依赖安装"
-    }
-    & npm test
-    Assert-LastExitCode "前端测试"
-}
-
-# Rust 命令统一入口
-function Invoke-RustCommand {
-    param([string]$Title, [string[]]$CargoArgs)
-    Set-Location (Join-Path $ProjectDir 'src-tauri')
-    Initialize-BuildEnvironment
-    Write-Status "执行 cargo $($CargoArgs -join ' ') ..." 0
-    & cargo @CargoArgs
-    Assert-LastExitCode $Title
-}
-
-function Invoke-RustTest   { Invoke-RustCommand 'Rust 测试'     @('test') }
-function Invoke-RustCheck  { Invoke-RustCommand 'Rust 类型检查' @('check') }
-function Invoke-RustClippy { Invoke-RustCommand 'Rust 静态检查' @('clippy', '--', '-D', 'warnings') }
-
 # 显示帮助
 function Show-Help {
-    Write-Host "用法: .\management.ps1 [build [版本号] | version <版本号> | install | uninstall | dev | test | cargo-test | check | clippy | -h|--help]"
+    Write-Host "用法: .\management.ps1 [build [版本号] | version [版本号] | install | uninstall | dev | -h|--help]"
     Write-Host ""
     Write-Host "命令:"
     Write-Host "  build [版本号]      打包 NSIS 安装包；传版本号时先同步更新项目版本，"
     Write-Host "                      打包版本自动附加日期（如 1.0.5+20261007），完成输出构建耗时"
-    Write-Host "  version <版本号>    同步更新版本号（package.json / package-lock.json /"
-    Write-Host "                      Cargo.toml / Cargo.lock / tauri.conf.json），不执行构建"
+    Write-Host "  version [版本号]    不传版本号时显示当前版本号；传版本号时同步更新版本号"
+    Write-Host "                      （package.json / package-lock.json / Cargo.toml /"
+    Write-Host "                      Cargo.lock / tauri.conf.json），不执行构建"
     Write-Host "  install [-Yes]      静默安装最新的 NSIS 安装包（-Yes 跳过覆盖/升级确认）"
     Write-Host "  uninstall           静默卸载已安装的 DockPilot"
     Write-Host "  dev                 启动开发调试（npm run tauri dev）"
-    Write-Host "  test                前端测试（vitest run）"
-    Write-Host "  cargo-test          Rust 测试（cargo test）"
-    Write-Host "  check               Rust 类型检查（cargo check）"
-    Write-Host "  clippy              Rust 静态检查（cargo clippy -- -D warnings）"
     Write-Host "  -h,--help           显示帮助"
     Write-Host ""
     Write-Host "示例:"
     Write-Host "  .\management.ps1 build"
     Write-Host "  .\management.ps1 build 0.3.2"
+    Write-Host "  .\management.ps1 version"
     Write-Host "  .\management.ps1 version 0.3.2"
     Write-Host "  .\management.ps1 install"
     Write-Host "  .\management.ps1 uninstall"
-    Write-Host "  .\management.ps1 test"
 }
 
 # 交互菜单
@@ -493,7 +463,6 @@ function Show-Menu {
     Write-Host "  2) 安装安装包"
     Write-Host "  3) 卸载"
     Write-Host "  4) 开发调试 (tauri dev)"
-    Write-Host "  5) 前端测试 (vitest)"
     Write-Host "  h) 帮助  q) 退出"
     $choice = Read-Host "输入选项"
     switch -regex ($choice) {
@@ -501,7 +470,6 @@ function Show-Menu {
         '^2$'    { Invoke-Install }
         '^3$'    { Invoke-Uninstall }
         '^4$'    { Invoke-Dev }
-        '^5$'    { Invoke-FrontendTest }
         '^[hH]$' { Show-Help }
         '^[qQ]$' { exit 0 }
         '^$'     { exit 0 }
@@ -518,18 +486,14 @@ switch ($Command) {
     'build'      { Invoke-Build $VersionArg }
     'version'    {
         if (-not $VersionArg) {
-            Write-Status "请传入版本号，例如: .\management.ps1 version 0.3.2" 1
-            exit 1
+            Write-Status "当前版本: $(Get-AppVersion)" 0
+        } else {
+            Update-AppVersion $VersionArg
         }
-        Update-AppVersion $VersionArg
     }
     'install'    { Invoke-Install }
     'uninstall'  { Invoke-Uninstall }
     'dev'        { Invoke-Dev }
-    'test'       { Invoke-FrontendTest }
-    'cargo-test' { Invoke-RustTest }
-    'check'      { Invoke-RustCheck }
-    'clippy'     { Invoke-RustClippy }
     'help'       { Show-Help }
     '-h'         { Show-Help }
     '--help'     { Show-Help }

@@ -408,12 +408,13 @@ uninstall_deb() {
 
 # 显示帮助
 show_help() {
-    echo "用法: $0 [build [版本号] | version <版本号> | install | uninstall]"
+    echo "用法: $0 [build [版本号] | version [版本号] | install | uninstall]"
     echo ""
     echo "命令:"
     echo "  build [版本号]      打包 deb；传版本号时先同步更新项目版本，"
     echo "                      打包完成输出构建耗时"
-    echo "  version <版本号>    同步更新版本号，不执行构建"
+    echo "  version [版本号]    不传版本号时显示当前版本号；"
+    echo "                      传版本号时同步更新版本号，不执行构建"
     echo "  install             安装最新的 deb（自动通过 sudo 提权）"
     echo "  uninstall           卸载 ${APP_NAME}（自动通过 sudo 提权）"
     echo "  -h,--help           显示帮助"
@@ -461,10 +462,10 @@ main() {
             ;;
         version)
             if [ -z "${2:-}" ]; then
-                color "请传入版本号，例如: $0 version 0.3.2" 1
-                exit 1
+                color "当前版本: $(read_app_version)" 0
+            else
+                update_version "$2"
             fi
-            update_version "$2"
             ;;
         install)
             install_deb
