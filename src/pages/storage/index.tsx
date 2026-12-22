@@ -122,13 +122,13 @@ export function Storage({
       <PageHeader title={t("nav.storage")} desc={desc}>
         {isAndroid ? (
           <>
-            {/* 移动端单行：Tab 切换器 + 主操作 + 刷新 同一行 */}
+            {/* 移动端单行：Tab 切换器靠左 + 主操作靠右（两端分离） */}
             <SegmentedControl
               options={TABS.map(({ key, labelKey }) => ({ key, label: t(labelKey) }))}
               value={tab}
               onChange={onTab}
             />
-            <div className="ml-auto flex items-center gap-2">
+            <div className="flex flex-1 items-center justify-end gap-2">
               {tab === "volumes" && (
                 <Button variant="primary" className="mobile:px-3 mobile:text-[14px]" onClick={() => setCreateVolOpen(true)}>
                   <Plus size={15} />
