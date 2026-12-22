@@ -148,9 +148,6 @@ export function Storage({
                   <ArrowRight size={13} />
                 </Button>
               )}
-              <IconButton title={t("common.refresh")} onClick={() => void active.refetch()} className="h-11 w-11">
-                <RefreshIcon spinning={active.isFetching} size={15} />
-              </IconButton>
             </div>
           </>
         ) : (
