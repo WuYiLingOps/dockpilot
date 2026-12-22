@@ -120,20 +120,33 @@ export function UsageTab({
             {dfd.build_cache.map((b) => (
               <div
                 key={b.id}
-                className="flex items-center gap-3 rounded-btn px-2 py-1.5 transition-colors hover:bg-hover"
+                className="rounded-btn px-2 py-1.5 transition-colors hover:bg-hover mobile:rounded-2xl mobile:bg-panel2 mobile:px-3 mobile:py-2.5"
               >
-                <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-fg2" title={b.description || b.id}>
-                  {b.description || shortId(b.id)}
-                </span>
-                <Badge>{b.typ || "cache"}</Badge>
-                {b.shared && <Badge tone="accent">{t("st.shared")}</Badge>}
-                {b.in_use ? <Badge tone="ok">{t("st.inUse")}</Badge> : <Badge tone="warn">{t("st.unused")}</Badge>}
-                <span className="w-16 shrink-0 text-right text-[11px] text-fg3">
-                  {timeAgo(rfc3339ToUnix(b.created_at))}
-                </span>
-                <span className="w-20 shrink-0 text-right text-[12px] tabular-nums text-fg2">
-                  {formatBytes(b.size)}
-                </span>
+                {/* 桌面：单行 flex（描述 | 徽章 | 时间 | 大小）；移动端：描述+时间+大小
+                    首行、徽章组换行占第二行（flex-wrap），避免徽章文字竖排折行 */}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-btn px-2 py-1.5 transition-colors hover:bg-hover mobile:px-3 mobile:py-2.5">
+                  <span
+                    className="min-w-0 flex-1 truncate font-mono text-[12px] text-fg2 mobile:basis-[calc(100%-130px)] mobile:text-[13px]"
+                    title={b.description || b.id}
+                  >
+                    {b.description || shortId(b.id)}
+                  </span>
+                  <span className="w-20 shrink-0 text-right text-[12px] tabular-nums text-fg2 mobile:order-2 mobile:w-auto mobile:text-[13px] mobile:font-semibold">
+                    {formatBytes(b.size)}
+                  </span>
+                  <span className="hidden shrink-0 text-right text-[11px] text-fg3 mobile:order-3 mobile:block mobile:w-16">
+                    {timeAgo(rfc3339ToUnix(b.created_at))}
+                  </span>
+                  <span className="order-1 flex shrink-0 items-center gap-1.5 mobile:order-4 mobile:basis-full">
+                    <Badge>{b.typ || "cache"}</Badge>
+                    {b.shared && <Badge tone="accent">{t("st.shared")}</Badge>}
+                    {b.in_use ? (
+                      <Badge tone="ok">{t("st.inUse")}</Badge>
+                    ) : (
+                      <Badge tone="warn">{t("st.unused")}</Badge>
+                    )}
+                  </span>
+                </div>
               </div>
             ))}
           </div>
