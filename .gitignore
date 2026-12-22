@@ -33,3 +33,6 @@ src-tauri/gen/android/local.properties
 src-tauri/gen/android/.idea
 src-tauri/gen/android/*.keystore
 src-tauri/gen/android/**/*.jks
+
+# Android 发布签名凭证（keystore / base64 / 密码等敏感文件，仅本地留存，CI 走 GitHub Secrets）
+signing/
