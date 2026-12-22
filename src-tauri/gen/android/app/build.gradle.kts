@@ -60,10 +60,13 @@ android {
                     .plus(getDefaultProguardFile("proguard-android-optimize.txt"))
                     .toList().toTypedArray()
             )
-            // CI 签名：keystore 经 Secrets 注入（release.yml 解码落盘），环境变量齐全且非空才启用；
-            // 无 Secrets 或本地构建时回落 debug 签名，不中断开发构建
-            if (signingConfigs.findByName("release") != null) {
-                signingConfig = signingConfigs.getByName("release")
+            // CI 签名：keystore 经 Secrets 注入（release.yml 解码落盘），环境变量齐全且非空时用发布密钥；
+            // 无 Secrets 或本地构建时回落 AGP 内置 debug 密钥签名——仍是 release buildType（R8/优化不变），
+            // 仅换签名密钥，产物为可安装的 app-universal-release.apk；若不签名则输出 -unsigned.apk 无法安装
+            signingConfig = if (signingConfigs.findByName("release") != null) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
             }
         }
     }
