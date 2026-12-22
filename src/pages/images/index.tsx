@@ -5,8 +5,6 @@ import {
   FileDown,
   FileUp,
   Image as ImageIcon,
-  LayoutGrid,
-  LayoutList,
   Play,
   Tag,
   Trash2,
@@ -41,7 +39,6 @@ import {
   PageHeader,
   RefreshIcon,
   SearchInput,
-  SegmentedControl,
   Select,
   Spinner,
   StateBadge,
@@ -85,7 +82,7 @@ export function Images({
   // 视图模式：设置默认值（随云同步）+ 页头切换写 localStorage 会话覆盖；
   // Android 默认卡片视图（触屏无行 hover，卡片操作区常显）
   const isAndroid = useIsAndroid();
-  const { viewMode, switchViewMode } = useViewMode(
+  const { viewMode } = useViewMode(
     "dockpilot.images.view",
     isAndroid ? "cards" : settings?.images_default_view === "cards" ? "cards" : "list",
   );
@@ -344,67 +341,53 @@ export function Images({
   return (
     <>
       <PageHeader title={t("nav.images")} desc={t("img.pageDesc", { n: list.length })}>
-        {/* 查询组（搜索 + 来源筛选）与操作组（导入 / 拉取 / 刷新）各自成块：组内 flex-nowrap
-            永不拆散，flex-wrap 只在组边界断行，小窗口下刷新按钮不会被孤立到单独一行；
-            搜索框允许收缩（min-w-0），宽度不足时缩短自身而非把组内控件挤成多行 */}
-        {/* 移动端两行规则网格：行1 搜索/筛选各半，行2 导入/拉取等宽分列 + 刷新固定 */}
-        <div className="flex max-w-full flex-nowrap items-center gap-2 mobile:grid mobile:w-full mobile:grid-cols-2 mobile:items-stretch mobile:gap-2 mobile:flex-wrap">
-          {!isAndroid && (
-          <SegmentedControl
-            options={[
-
-              {
-                key: "list",
-                label: t("img.viewList"),
-                icon: <LayoutList size={15} strokeWidth={1.8} />,
-              },
-              {
-                key: "cards",
-                label: t("img.viewCards"),
-                icon: <LayoutGrid size={15} strokeWidth={1.8} />,
-              },
-            ]}
-            value={viewMode}
-            onChange={switchViewMode}
-          />
-          )}
-          <div className="min-w-0 flex-1 md:flex-none mobile:min-w-0">
-            <SearchInput value={search} onChange={onSearch} className="w-full md:w-36" />
-          </div>
-          <Select
-            value={groupFilter}
-            onChange={(e) => setGroupFilter(e.target.value)}
-            className="w-40 mobile:w-auto"
-            title={t("img.groupFilterTitle")}
-          >
-            <option value="">
-              {t("img.allSources", { n: list.length })}
-            </option>
-            {groups.map(([g, count]) => (
-              <option key={g} value={g}>
-                {imageGroupLabel(g)}（{count}）
+        {/* 统一工具栏结构：左过滤区（搜索+来源筛选）自动留白推右操作区
+            （导入次要 + 拉取主操作 + 刷新最右）。移动端窄屏：过滤区收缩，操作区保持完整 */}
+        <div className="flex max-w-full flex-wrap items-center gap-2">
+          <div className="order-1 flex min-w-0 shrink grow items-center gap-2 basis-[150px] mobile:order-1">
+            <div className="min-w-[120px] flex-1">
+              <SearchInput
+                value={search}
+                onChange={onSearch}
+                placeholder={t("search.images")}
+                className="w-full"
+              />
+            </div>
+            <Select
+              value={groupFilter}
+              onChange={(e) => setGroupFilter(e.target.value)}
+              className="w-40 shrink-0 mobile:w-[108px] mobile:shrink"
+              title={t("img.groupFilterTitle")}
+            >
+              <option value="">
+                {t("img.allSources", { n: list.length })}
               </option>
-            ))}
-          </Select>
+              {groups.map(([g, count]) => (
+                <option key={g} value={g}>
+                  {imageGroupLabel(g)}（{count}）
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="order-2 flex flex-1 items-center justify-end gap-2 sm:flex-none sm:ml-auto">
+            <Button variant="outline" onClick={() => void startImport()} className="mobile:h-11 mobile:px-4">
+              <FileUp size={15} />
+              {t("img.importImage")}
+            </Button>
+            <Button variant="primary" onClick={() => setPullOpen(true)} className="mobile:h-11 mobile:px-4">
+              <Download size={15} />
+              {t("img.pullImage")}
+            </Button>
+            <IconButton
+              title={t("common.refresh")}
+              onClick={() => void query.refetch()}
+              className="h-8 w-8 mobile:h-11 mobile:w-11"
+            >
+              <RefreshIcon spinning={query.isFetching} size={15} />
+            </IconButton>
+          </div>
         </div>
-        <div className="flex items-center gap-2 mobile:grid mobile:grid-cols-[1fr_1fr_auto] mobile:items-stretch mobile:gap-2">
-          <Button variant="outline" onClick={() => void startImport()} className="mobile:h-11 mobile:w-full mobile:justify-center mobile:text-[15px]">
-            <FileUp size={15} />
-            {t("img.importImage")}
-          </Button>
-          <Button variant="primary" onClick={() => setPullOpen(true)} className="mobile:h-11 mobile:w-full mobile:justify-center mobile:text-[15px]">
-            <Download size={15} />
-            {t("img.pullImage")}
-          </Button>
-          <IconButton
-            title={t("common.refresh")}
-            onClick={() => void query.refetch()}
-            className="h-8 w-8 mobile:h-11 mobile:w-11"
-          >
-            <RefreshIcon spinning={query.isFetching} size={15} />
-          </IconButton>
-        </div>
-      </PageHeader>
+</PageHeader>
 
       {query.isLoading ? (
         <div className="flex flex-1 items-center justify-center">

@@ -10,6 +10,9 @@ export const en: Record<MsgKey, string> = {
 
   // ---- Common ----
   "common.search": "Search",
+  "search.containers": "Search containers by name / image / ID",
+  "search.images": "Search images by name / tag",
+  "search.compose": "Search compose projects / names",
   "common.clearSearch": "Clear search",
   "common.close": "Close",
   "common.retry": "Retry",
@@ -679,6 +682,7 @@ export const en: Record<MsgKey, string> = {
   "compose.removeFailed": "Failed to remove: {err}",
   "compose.pageDesc": "{n} compose projects · click a row to view services",
   "compose.scanButtonTitle": "Scan directories for compose projects",
+  "compose.scanAction": "Scan",
   "compose.addProject": "Add project",
   "compose.cliBannerSsh":
     "Docker Compose CLI was not detected on the remote server: project discovery and viewing still work, but compose actions (start/stop) are unavailable. Install it on the server.",

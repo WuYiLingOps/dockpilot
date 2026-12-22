@@ -10,6 +10,9 @@ export const zh = {
 
   // ---- 通用 ----
   "common.search": "搜索",
+  "search.containers": "搜索容器名称 / 镜像 / ID",
+  "search.images": "搜索镜像名称 / Tag",
+  "search.compose": "搜索编排名称 / 项目",
   "common.clearSearch": "清空搜索",
   "common.close": "关闭",
   "common.retry": "重试",
@@ -656,6 +659,7 @@ export const zh = {
   "compose.removeFailed": "移除失败: {err}",
   "compose.pageDesc": "{n} 个 compose 项目 · 点击行查看服务",
   "compose.scanButtonTitle": "扫描目录发现编排",
+  "compose.scanAction": "扫描编排",
   "compose.addProject": "添加编排",
   "compose.cliBannerSsh":
     "远程服务器未检测到 Docker Compose CLI：项目识别与查看不受影响，但无法执行启动/停止等编排操作（请在服务器上安装）。",

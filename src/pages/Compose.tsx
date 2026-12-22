@@ -1,8 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Layers,
-  LayoutGrid,
-  LayoutList,
   Plus,
   Square,
   Play,
@@ -33,7 +31,6 @@ import {
   PageHeader,
   RefreshIcon,
   SearchInput,
-  SegmentedControl,
   Spinner,
   StatusDot,
 } from "../components/ui";
@@ -81,7 +78,7 @@ export function Compose({
   const [scanOpen, setScanOpen] = useState(false);
   // 视图模式：设置默认值（随云同步）+ 页头切换写 localStorage 会话覆盖
   const isAndroid = useIsAndroid();
-  const { viewMode, switchViewMode } = useViewMode(
+  const { viewMode } = useViewMode(
     VIEW_KEY,
     isAndroid ? "cards" : settings?.compose_default_view === "cards" ? "cards" : "list",
   );
@@ -139,48 +136,36 @@ export function Compose({
   return (
     <>
       <PageHeader title={t("nav.compose")} desc={t("compose.pageDesc", { n: projects.length })}>
-        {/* 移动端两行规则网格：行1 搜索满宽；行2 添加占宽 + 扫描/刷新固定 */}
-        <div className="flex max-w-full flex-nowrap items-center gap-2 mobile:grid mobile:w-full mobile:grid-cols-1 mobile:items-stretch mobile:gap-2 mobile:flex-wrap">
-          {!isAndroid && (
-          <SegmentedControl
-            options={[
-
-              {
-                key: "list",
-                label: t("compose.viewList"),
-                icon: <LayoutList size={15} strokeWidth={1.8} />,
-              },
-              {
-                key: "cards",
-                label: t("compose.viewCards"),
-                icon: <LayoutGrid size={15} strokeWidth={1.8} />,
-              },
-            ]}
-            value={viewMode}
-            onChange={switchViewMode}
-          />
-          )}
-          <div className="min-w-0 flex-1 md:flex-none mobile:min-w-0">
-            <SearchInput value={search} onChange={onSearch} className="w-full md:w-44" />
+        {/* 统一工具栏结构：左过滤区（搜索）自动留白推右操作区
+            （扫描编排次要文字钮 + 添加编排主操作 + 刷新最右） */}
+        <div className="flex max-w-full flex-wrap items-center gap-2">
+          <div className="order-1 min-w-0 shrink grow basis-[150px] mobile:order-1">
+            <SearchInput
+              value={search}
+              onChange={onSearch}
+              placeholder={t("search.compose")}
+              className="w-full"
+            />
+          </div>
+          <div className="order-2 flex flex-1 items-center justify-end gap-2 sm:flex-none sm:ml-auto">
+            <Button variant="outline" onClick={() => setScanOpen(true)} className="mobile:h-11 mobile:px-4">
+              <ScanSearch size={15} />
+              {t("compose.scanAction")}
+            </Button>
+            <Button variant="primary" onClick={() => setAddOpen(true)} className="mobile:h-11 mobile:px-4">
+              <Plus size={15} />
+              {t("compose.addProject")}
+            </Button>
+            <IconButton
+              title={t("common.refresh")}
+              onClick={() => void query.refetch()}
+              className="h-8 w-8 mobile:h-11 mobile:w-11"
+            >
+              <RefreshIcon spinning={query.isFetching} size={15} />
+            </IconButton>
           </div>
         </div>
-        <div className="flex items-center gap-2 mobile:grid mobile:grid-cols-[1fr_auto_auto] mobile:items-stretch mobile:gap-2">
-          <Button variant="tinted" className="mobile:h-11 mobile:w-full mobile:justify-center mobile:text-[15px]" onClick={() => setAddOpen(true)}>
-            <Plus size={14} />
-            {t("compose.addProject")}
-          </Button>
-          <IconButton
-            title={t("compose.scanButtonTitle")}
-            onClick={() => setScanOpen(true)}
-            className="h-8 w-8 mobile:h-11 mobile:w-11"
-          >
-            <ScanSearch size={15} />
-          </IconButton>
-          <IconButton title={t("common.refresh")} onClick={() => void query.refetch()} className="h-8 w-8 mobile:h-11 mobile:w-11">
-            <RefreshIcon spinning={query.isFetching} size={15} />
-          </IconButton>
-        </div>
-      </PageHeader>
+</PageHeader>
 
       {cli.data && !cli.data.available && (
         <div className="mx-4 mt-3 flex items-center gap-2 rounded-card border border-warn/30 bg-warn/10 px-3 py-2 text-[12px] text-warn">

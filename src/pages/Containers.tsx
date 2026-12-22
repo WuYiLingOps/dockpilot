@@ -2,8 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Boxes,
   Copy,
-  LayoutGrid,
-  LayoutList,
   Pause,
   Play,
   Plus,
@@ -36,7 +34,6 @@ import {
   PortChips,
   RefreshIcon,
   SearchInput,
-  SegmentedControl,
   Select,
   Spinner,
   StatusDot,
@@ -75,7 +72,7 @@ export function Containers({
   const isAndroid = useIsAndroid();
   // 视图模式：设置默认值（随云同步）+ 页头切换写 localStorage 会话覆盖；
   // Android 无列表横向空间，默认卡片视图（用户手动切换后走会话覆盖）
-  const { viewMode, switchViewMode } = useViewMode(
+  const { viewMode } = useViewMode(
     VIEW_KEY,
     isAndroid ? "cards" : settings?.containers_default_view === "cards" ? "cards" : "list",
   );
@@ -146,66 +143,51 @@ export function Containers({
   return (
     <>
       <PageHeader title={t("nav.containers")} desc={t("containers.pageDesc", { n: list.length })}>
-        {/* 查询组（筛选 + 搜索）与操作组（创建 + 刷新）各自成块：组内 flex-nowrap 永不拆散，
-            flex-wrap 只在组边界断行，小窗口下刷新按钮不会被孤立到单独一行；
-            搜索框允许收缩（min-w-0），宽度不足时缩短自身而非把组内控件挤成多行 */}
-        {/* 查询组（筛选 + 搜索）与操作组（创建 + 刷新）各自成块：桌面 nowrap 单行；
-            移动端两行规则网格——行1 筛选/搜索各半，行2 主按钮占满 + 刷新固定 */}
-        <div className="flex max-w-full flex-nowrap items-center gap-2 mobile:grid mobile:w-full mobile:grid-cols-2 mobile:items-stretch mobile:gap-2 mobile:flex-wrap">
-          {!isAndroid && (
-          <SegmentedControl
-            options={[
-
-              {
-                key: "list",
-                label: t("containers.viewList"),
-                icon: <LayoutList size={15} strokeWidth={1.8} />,
-              },
-              {
-                key: "cards",
-                label: t("containers.viewCards"),
-                icon: <LayoutGrid size={15} strokeWidth={1.8} />,
-              },
-            ]}
-            value={viewMode}
-            onChange={switchViewMode}
-          />
-          )}
-          <Select
-            value={stateFilter}
-            onChange={(e) => setStateFilter(e.target.value as typeof stateFilter)}
-            className="w-40 mobile:w-auto"
-            title={t("containers.filterTitle")}
-          >
-            <option value="running">{t("containers.filterRunning", { n: runningCount })}</option>
-            <option value="stopped">{t("containers.filterStopped", { n: stoppedCount })}</option>
-            <option value="all">{t("containers.filterAll", { n: list.length })}</option>
-          </Select>
-          <div className="min-w-0 flex-1 md:flex-none mobile:min-w-0">
-            <SearchInput value={search} onChange={onSearch} className="w-full md:w-44" />
+        {/* 统一工具栏结构（移动端与桌面同构）：左过滤区（搜索+筛选）自动留白推右操作区
+            （主操作+刷新最右）。移动端窄屏：过滤区收缩，操作区保持完整靠右 */}
+        <div className="flex max-w-full flex-wrap items-center gap-2">
+          <div className="order-1 flex min-w-0 shrink grow items-center gap-2 basis-[150px] mobile:order-1">
+            <div className="min-w-[120px] flex-1">
+              <SearchInput
+                value={search}
+                onChange={onSearch}
+                placeholder={t("search.containers")}
+                className="w-full"
+              />
+            </div>
+            <Select
+              value={stateFilter}
+              onChange={(e) => setStateFilter(e.target.value as typeof stateFilter)}
+              className="w-40 shrink-0 mobile:w-[108px] mobile:shrink"
+              title={t("containers.filterTitle")}
+            >
+              <option value="running">{t("containers.filterRunning", { n: runningCount })}</option>
+              <option value="stopped">{t("containers.filterStopped", { n: stoppedCount })}</option>
+              <option value="all">{t("containers.filterAll", { n: list.length })}</option>
+            </Select>
+          </div>
+          <div className="order-2 flex flex-1 items-center justify-end gap-2 sm:flex-none sm:ml-auto">
+            <Button
+              variant="primary"
+              onClick={() => {
+                setCloneSpec(null);
+                setCreateOpen(true);
+              }}
+              className="mobile:h-11 mobile:px-4"
+            >
+              <Plus size={15} />
+              {t("containers.create")}
+            </Button>
+            <IconButton
+              title={t("common.refresh")}
+              onClick={() => void query.refetch()}
+              className="h-8 w-8 mobile:h-11 mobile:w-11"
+            >
+              <RefreshIcon spinning={query.isFetching} size={15} />
+            </IconButton>
           </div>
         </div>
-        <div className="flex items-center gap-2 mobile:grid mobile:grid-cols-[1fr_auto] mobile:items-stretch mobile:gap-2">
-          <Button
-            variant="primary"
-            onClick={() => {
-              setCloneSpec(null);
-              setCreateOpen(true);
-            }}
-            className="mobile:h-11 mobile:w-full mobile:justify-center mobile:text-[15px]"
-          >
-            <Plus size={15} />
-            {t("containers.create")}
-          </Button>
-          <IconButton
-            title={t("common.refresh")}
-            onClick={() => void query.refetch()}
-            className="h-8 w-8 mobile:h-11 mobile:w-11"
-          >
-            <RefreshIcon spinning={query.isFetching} size={15} />
-          </IconButton>
-        </div>
-      </PageHeader>
+</PageHeader>
 
       {query.isLoading ? (
         <div className="flex flex-1 items-center justify-center">
