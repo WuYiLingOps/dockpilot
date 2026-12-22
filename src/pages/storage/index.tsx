@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { api } from "../../lib/api";
 import { formatBytes } from "../../lib/format";
 import { useT } from "../../lib/i18n";
+import { useIsAndroid } from "../../lib/platform";
 import type { NetworkDto, VolumeDto } from "../../types/docker";
 import {
   Button,
@@ -67,6 +68,7 @@ export function Storage({
   const [createNetOpen, setCreateNetOpen] = useState(false);
 
   // 详情从列表数据实时取，弹窗随列表刷新（删除/断开后自动反映变化）
+  const isAndroid = useIsAndroid();
   const vol = detailVol ? (volumes.data?.find((v) => v.name === detailVol) ?? null) : null;
   const net = detailNet ? (networks.data?.find((n) => n.name === detailNet) ?? null) : null;
 
@@ -118,48 +120,85 @@ export function Storage({
   return (
     <>
       <PageHeader title={t("nav.storage")} desc={desc}>
-        {/* 三个 Tab 的主操作按钮统一固定宽度：切换时按钮槽位不动，仅文案变化 */}
-        {tab === "volumes" && (
-          <Button
-            variant="primary"
-            className="min-w-36"
-            onClick={() => setCreateVolOpen(true)}
-          >
-            <Plus size={15} />
-            {t("st.createVolume")}
-          </Button>
+        {isAndroid ? (
+          <>
+            {/* 移动端单行：Tab 切换器 + 主操作 + 刷新 同一行 */}
+            <SegmentedControl
+              options={TABS.map(({ key, labelKey }) => ({ key, label: t(labelKey) }))}
+              value={tab}
+              onChange={onTab}
+            />
+            <div className="ml-auto flex items-center gap-2">
+              {tab === "volumes" && (
+                <Button variant="primary" className="mobile:px-3 mobile:text-[14px]" onClick={() => setCreateVolOpen(true)}>
+                  <Plus size={15} />
+                  {t("st.createVolume")}
+                </Button>
+              )}
+              {tab === "networks" && (
+                <Button variant="primary" className="mobile:px-3 mobile:text-[14px]" onClick={() => setCreateNetOpen(true)}>
+                  <Plus size={15} />
+                  {t("st.createNetwork")}
+                </Button>
+              )}
+              {tab === "usage" && (
+                <Button variant="tinted" className="mobile:px-3 mobile:text-[14px]" onClick={onOpenCleanup}>
+                  <Eraser size={14} />
+                  {t("st.goCleanup")}
+                  <ArrowRight size={13} />
+                </Button>
+              )}
+              <IconButton title={t("common.refresh")} onClick={() => void active.refetch()} className="h-11 w-11">
+                <RefreshIcon spinning={active.isFetching} size={15} />
+              </IconButton>
+            </div>
+          </>
+        ) : (
+          <>
+            {/* 三个 Tab 的主操作按钮统一固定宽度：切换时按钮槽位不动，仅文案变化 */}
+            {tab === "volumes" && (
+              <Button
+                variant="primary"
+                className="min-w-36"
+                onClick={() => setCreateVolOpen(true)}
+              >
+                <Plus size={15} />
+                {t("st.createVolume")}
+              </Button>
+            )}
+            {tab === "networks" && (
+              <Button
+                variant="primary"
+                className="min-w-36"
+                onClick={() => setCreateNetOpen(true)}
+              >
+                <Plus size={15} />
+                {t("st.createNetwork")}
+              </Button>
+            )}
+            {tab === "usage" && (
+              <Button
+                variant="tinted"
+                className="min-w-36"
+                onClick={onOpenCleanup}
+              >
+                <Eraser size={14} />
+                {t("st.goCleanup")}
+                <ArrowRight size={13} />
+              </Button>
+            )}
+            {/* 控件组整体右对齐，搜索框显隐 / 按钮文案宽度随 Tab 变化；
+                Tab 切换器必须紧贴右侧固定宽度的刷新按钮，位置才不随切换跳动 */}
+            <SegmentedControl
+              options={TABS.map(({ key, labelKey }) => ({ key, label: t(labelKey) }))}
+              value={tab}
+              onChange={onTab}
+            />
+            <IconButton title={t("common.refresh")} onClick={() => void active.refetch()} className="h-8 w-8">
+              <RefreshIcon spinning={active.isFetching} size={15} />
+            </IconButton>
+          </>
         )}
-        {tab === "networks" && (
-          <Button
-            variant="primary"
-            className="min-w-36"
-            onClick={() => setCreateNetOpen(true)}
-          >
-            <Plus size={15} />
-            {t("st.createNetwork")}
-          </Button>
-        )}
-        {tab === "usage" && (
-          <Button
-            variant="tinted"
-            className="min-w-36"
-            onClick={onOpenCleanup}
-          >
-            <Eraser size={14} />
-            {t("st.goCleanup")}
-            <ArrowRight size={13} />
-          </Button>
-        )}
-        {/* 控件组整体右对齐，搜索框显隐 / 按钮文案宽度随 Tab 变化；
-            Tab 切换器必须紧贴右侧固定宽度的刷新按钮，位置才不随切换跳动 */}
-        <SegmentedControl
-          options={TABS.map(({ key, labelKey }) => ({ key, label: t(labelKey) }))}
-          value={tab}
-          onChange={onTab}
-        />
-        <IconButton title={t("common.refresh")} onClick={() => void active.refetch()} className="h-8 w-8">
-          <RefreshIcon spinning={active.isFetching} size={15} />
-        </IconButton>
       </PageHeader>
 
       {tab === "volumes" && (
