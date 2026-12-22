@@ -10,6 +10,7 @@ import {
   Spinner,
 } from "../../components/ui";
 import { CHART_COLORS, Treemap } from "../../components/overview/Charts";
+import { useIsAndroid } from "../../lib/platform";
 import { Panel, StatCell } from "./shared";
 
 type UsageScope = "all" | "containers" | "images" | "volumes" | "cache";
@@ -32,6 +33,7 @@ export function UsageTab({
   onRetry: () => void;
 }) {
   const t = useT();
+  const isAndroid = useIsAndroid();
   const [scope, setScope] = useState<UsageScope>("all");
 
   const treemapItems = useMemo(() => {
@@ -62,19 +64,16 @@ export function UsageTab({
 
   return (
     <div className="flex-1 space-y-3 overflow-auto p-4 pt-2">
-      <Panel
-        icon={Eraser}
-        title={t("st.usageTitle")}
-        extra={
+      <Panel icon={Eraser} title={t("st.usageTitle")}>
+        <div className="mb-3">
           <SegmentedControl
             options={USAGE_SCOPES.map(({ key, labelKey }) => ({ key, label: t(labelKey) }))}
             value={scope}
             onChange={setScope}
           />
-        }
-      >
-        <Treemap items={treemapItems} height={250} />
-        <div className="mt-4 grid grid-cols-2 content-start gap-x-8 gap-y-5 sm:grid-cols-4">
+        </div>
+        <Treemap items={treemapItems} height={isAndroid ? 220 : 250} />
+        <div className="mt-4 grid grid-cols-2 content-start gap-x-4 gap-y-3 sm:grid-cols-4 sm:gap-x-8 sm:gap-y-5 mobile:gap-x-3 mobile:gap-y-2.5">
           <StatCell
             label={t("st.usageImages")}
             value={formatBytes(dfd.images_size)}

@@ -36,12 +36,14 @@ export function Panel({
         className,
       )}
     >
-      <div className="flex shrink-0 items-center gap-1.5 border-b border-edge/60 px-4 py-2.5 text-[12px] font-medium text-fg2">
-        <Icon size={13} className="text-fg3" />
-        {title}
-        {extra && <div className="ml-auto flex items-center gap-2">{extra}</div>}
+      <div className="flex shrink-0 items-center gap-1.5 border-b border-edge/60 px-4 py-2.5 text-[12px] font-medium text-fg2 mobile:gap-2">
+        <Icon size={13} className="shrink-0 text-fg3 mobile:hidden" />
+        <span className="mobile:truncate">{title}</span>
+        {extra && (
+          <div className="ml-auto flex items-center gap-2 mobile:min-w-0 mobile:shrink">{extra}</div>
+        )}
       </div>
-      <div className="min-w-0 flex-1 p-4">{children}</div>
+      <div className="min-w-0 flex-1 p-4 mobile:p-3">{children}</div>
     </section>
   );
 }
@@ -67,13 +69,15 @@ export function StatCell({
   color?: string;
 }) {
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 mobile:rounded-2xl mobile:bg-panel2 mobile:p-3.5">
       <div className="flex items-center gap-1.5 text-[12px] text-fg3">
         {color && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />}
         {label}
       </div>
-      <div className="mt-0.5 truncate text-[16px] font-semibold tabular-nums text-fg">{value}</div>
-      {sub && <div className="truncate text-[11px] text-fg3">{sub}</div>}
+      <div className="mt-0.5 truncate text-[16px] font-semibold tabular-nums text-fg mobile:mt-1.5 mobile:text-[20px] mobile:font-bold">
+        {value}
+      </div>
+      {sub && <div className="truncate text-[11px] text-fg3 mobile:mt-0.5">{sub}</div>}
     </div>
   );
 }
