@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Eraser, Plus } from "lucide-react";
+import { Eraser, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../lib/api";
 import { formatBytes } from "../../lib/format";
@@ -142,10 +142,9 @@ export function Storage({
                 </Button>
               )}
               {tab === "usage" && (
-                <Button variant="tinted" className="mobile:px-3 mobile:text-[14px]" onClick={onOpenCleanup}>
+                <Button variant="tinted" className="mobile:h-11 mobile:whitespace-nowrap mobile:px-3 mobile:text-[14px]" onClick={onOpenCleanup}>
                   <Eraser size={14} />
                   {t("st.goCleanup")}
-                  <ArrowRight size={13} />
                 </Button>
               )}
             </div>
@@ -181,7 +180,6 @@ export function Storage({
               >
                 <Eraser size={14} />
                 {t("st.goCleanup")}
-                <ArrowRight size={13} />
               </Button>
             )}
             {/* 控件组整体右对齐，搜索框显隐 / 按钮文案宽度随 Tab 变化；
