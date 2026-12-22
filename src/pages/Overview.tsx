@@ -867,12 +867,12 @@ export function Overview({
               type="button"
               onClick={() => setInfoOpen(true)}
               aria-label={t("overview.details")}
-              className="mobile-pressable flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent active:opacity-85"
+              className="mobile-pressable flex h-16 w-16 shrink-0 items-center justify-center rounded-full active:opacity-85"
             >
               <img
                 src="/app-icon.png"
                 alt=""
-                className="h-10 w-10 rounded-full object-contain"
+                className="h-16 w-16 rounded-full object-cover"
                 draggable={false}
               />
             </button>
@@ -890,13 +890,13 @@ export function Overview({
                   <Cpu size={13} />
                   CPU
                 </div>
-                <div className="mt-1.5 flex items-baseline gap-1">
-                  <span className="text-[28px] font-bold leading-none tabular-nums text-fg">
+                <div className="mt-1.5 flex items-baseline gap-1 whitespace-nowrap">
+                  <span className="text-[22px] font-bold leading-none tabular-nums text-fg">
                     {cpuPct.toFixed(1)}
                   </span>
-                  <span className="text-[13px] text-fg3">%</span>
+                  <span className="text-[12px] text-fg3">%</span>
                 </div>
-                <div className="mt-1 text-[11px] text-fg3">
+                <div className="mt-1 text-right text-[11px] text-fg3">
                   {formatCores(info.data?.ncpu ?? 0)}
                 </div>
               </div>
@@ -905,13 +905,13 @@ export function Overview({
                   <MemoryStick size={13} />
                   {t("overview.mem")}
                 </div>
-                <div className="mt-1.5 flex items-baseline gap-1">
-                  <span className="text-[28px] font-bold leading-none tabular-nums text-fg">
+                <div className="mt-1.5 flex items-baseline gap-1 whitespace-nowrap">
+                  <span className="text-[22px] font-bold leading-none tabular-nums text-fg">
                     {memPct.toFixed(1)}
                   </span>
-                  <span className="text-[13px] text-fg3">%</span>
+                  <span className="text-[12px] text-fg3">%</span>
                 </div>
-                <div className="mt-1 truncate text-[11px] text-fg3">
+                <div className="mt-1 truncate text-right text-[11px] text-fg3">
                   {formatBytes(curMemUsed)} / {formatBytes(memTotal)}
                 </div>
               </div>
@@ -930,13 +930,13 @@ export function Overview({
                   <ArrowUp size={13} className="text-ok" />
                   {t("overview.netUp")}
                 </div>
-                <div className="mt-1.5 flex items-baseline gap-1">
-                  <span className="text-[28px] font-bold leading-none tabular-nums text-fg">
+                <div className="mt-1.5 flex items-baseline gap-1 whitespace-nowrap">
+                  <span className="text-[22px] font-bold leading-none tabular-nums text-fg">
                     {formatBytes(txRate)}
                   </span>
-                  <span className="text-[13px] text-fg3">B/s</span>
+                  <span className="text-[12px] text-fg3">B/s</span>
                 </div>
-                <div className="mt-1 truncate text-[11px] text-fg3">
+                <div className="mt-1 truncate text-right text-[11px] text-fg3">
                   {t("overview.netTotal", { n: formatBytes(stats.data?.net_tx ?? 0) })}
                 </div>
               </div>
@@ -945,13 +945,13 @@ export function Overview({
                   <ArrowDown size={13} className="text-accent" />
                   {t("overview.netDown")}
                 </div>
-                <div className="mt-1.5 flex items-baseline gap-1">
-                  <span className="text-[28px] font-bold leading-none tabular-nums text-fg">
+                <div className="mt-1.5 flex items-baseline gap-1 whitespace-nowrap">
+                  <span className="text-[22px] font-bold leading-none tabular-nums text-fg">
                     {formatBytes(rxRate)}
                   </span>
-                  <span className="text-[13px] text-fg3">B/s</span>
+                  <span className="text-[12px] text-fg3">B/s</span>
                 </div>
-                <div className="mt-1 truncate text-[11px] text-fg3">
+                <div className="mt-1 truncate text-right text-[11px] text-fg3">
                   {t("overview.netTotal", { n: formatBytes(stats.data?.net_rx ?? 0) })}
                 </div>
               </div>
@@ -1041,22 +1041,25 @@ export function Overview({
                       value={usageTab}
                       onChange={setUsageTab}
                     />
-                    <div className="flex items-center gap-0.5 rounded-ctl bg-panel2 p-0.5">
-                      <ViewBtn
-                        active={usageView === "treemap"}
-                        title={t("overview.treemapView")}
-                        onClick={() => setUsageView("treemap")}
-                      >
-                        <LayoutGrid size={13} />
-                      </ViewBtn>
-                      <ViewBtn
-                        active={usageView === "list"}
-                        title={t("overview.listView")}
-                        onClick={() => setUsageView("list")}
-                      >
-                        <List size={13} />
-                      </ViewBtn>
-                    </div>
+                    {/* 移动端无 树图/列表 切换（列表视图行名称在窄屏截断，仅保留树图） */}
+                    {!isAndroid && (
+                      <div className="flex items-center gap-0.5 rounded-ctl bg-panel2 p-0.5">
+                        <ViewBtn
+                          active={usageView === "treemap"}
+                          title={t("overview.treemapView")}
+                          onClick={() => setUsageView("treemap")}
+                        >
+                          <LayoutGrid size={13} />
+                        </ViewBtn>
+                        <ViewBtn
+                          active={usageView === "list"}
+                          title={t("overview.listView")}
+                          onClick={() => setUsageView("list")}
+                        >
+                          <List size={13} />
+                        </ViewBtn>
+                      </div>
+                    )}
                   </div>
                   {dfd && (
                     <span className="text-[11px] text-fg3">
@@ -1064,7 +1067,7 @@ export function Overview({
                     </span>
                   )}
                 </div>
-                {usageView === "treemap" ? (
+                {(isAndroid || usageView === "treemap") ? (
                   <Treemap
                     items={dfd?.[usageTab] ?? []}
                     height={220}

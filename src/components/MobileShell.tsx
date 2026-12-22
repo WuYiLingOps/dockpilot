@@ -10,7 +10,6 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Boxes,
   Check,
-  ChevronUp,
   Eraser,
   HardDrive,
   Image as ImageIcon,
@@ -310,23 +309,21 @@ function ConnectionChip({
   connStatus?: string;
   onOpen: () => void;
 }) {
-  const t = useT();
   const Icon = kind ? KIND_ICON[kind] : Boxes;
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="flex min-w-0 max-w-[60%] items-center gap-2 rounded-btn px-2 py-2 text-left active:bg-hover"
+      className="mobile-pressable flex min-w-0 max-w-[65%] items-center gap-2.5 rounded-2xl px-2.5 py-2 text-left active:bg-hover"
     >
       <span className="relative shrink-0">
-        <Icon size={18} strokeWidth={1.8} className="text-fg2" />
-        <StatusDot state={connStatus ?? "none"} className="absolute -right-0.5 -top-0.5" />
+        <Icon size={22} strokeWidth={1.8} className="text-fg2" />
+        <StatusDot
+          state={connStatus ?? "none"}
+          className="absolute -right-1 -top-1 h-2.5 w-2.5 ring-2 ring-canvas"
+        />
       </span>
-      <span className="min-w-0">
-        <span className="block truncate text-[13px] font-medium text-fg">{connName}</span>
-        <span className="block truncate text-[10px] text-fg3">{t("mobile.connection")}</span>
-      </span>
-      <ChevronUp size={14} className="shrink-0 text-fg3" />
+      <span className="block truncate text-[15px] font-semibold text-fg">{connName}</span>
     </button>
   );
 }
