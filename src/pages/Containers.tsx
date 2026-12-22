@@ -178,6 +178,7 @@ export function Containers({
               <Plus size={15} />
               {t("containers.createAction")}
             </Button>
+{!isAndroid && (
             <IconButton
               title={t("common.refresh")}
               onClick={() => void query.refetch()}
@@ -185,6 +186,7 @@ export function Containers({
             >
               <RefreshIcon spinning={query.isFetching} size={15} />
             </IconButton>
+          )}
           </div>
         </div>
 </PageHeader>

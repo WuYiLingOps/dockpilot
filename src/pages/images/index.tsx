@@ -378,6 +378,7 @@ export function Images({
               <Download size={15} />
               {t("img.pullAction")}
             </Button>
+{!isAndroid && (
             <IconButton
               title={t("common.refresh")}
               onClick={() => void query.refetch()}
@@ -385,6 +386,7 @@ export function Images({
             >
               <RefreshIcon spinning={query.isFetching} size={15} />
             </IconButton>
+          )}
           </div>
         </div>
 </PageHeader>
