@@ -182,7 +182,7 @@ npm run build        # 前端 tsc + vite 构建
 - **Linux deb**（`DockPilot_<版本>_amd64.deb`）：Ubuntu 22.04 / 24.04 等 Debian 系，`sudo apt install ./DockPilot_*_amd64.deb` 或双击安装
 - **Windows NSIS 安装包**（`DockPilot_<版本>_x64-setup.exe`）：安装向导，自动创建开始菜单 / 桌面快捷方式
 - **Windows 便携版**（`DockPilot_<版本>_x64_portable.exe`）：单个 exe 免安装，放到任意目录双击即用，删除文件即卸载；与安装版共用同一份配置数据，可无缝互换；需系统已有 WebView2 运行时（Windows 11 自带）
-- **Android APK**（`DockPilot_<版本>_android_arm64.apk`）：arm64-v8a，Android 8.0（API 26）及以上，已签名；下载后直接安装（系统提示未知来源时允许即可）。手机端**仅支持远程连接**（SSH / TLS / TCP），不支持本机 Docker；功能与已知限制详见 **[docs/android.md](docs/android.md)**
+- **Android APK**（`DockPilot_<版本>_android_arm64.apk`）：arm64-v8a，Android 8.0（API 26）及以上；下载后直接安装（系统提示未知来源时允许即可），发布签名状态见对应 Release 说明（若为 debug 签名，覆盖安装前需先卸载旧版）。手机端**仅支持远程连接**（SSH / TLS / TCP），不支持本机 Docker；功能与已知限制详见 **[docs/android.md](docs/android.md)**
 
 所有 Windows 包当前未配置代码签名，首次运行可能出现 SmartScreen 未知发布者提示（「更多信息 → 仍要运行」）；Windows 版仅支持远程连接（SSH / TLS / TCP）。
 

@@ -34,6 +34,9 @@ jobs:
       # 云同步的 GitHub OAuth App client_id（公开值，构建期经 Vite 注入前端产物，见 .env.example）；
       # 存放在仓库 Secret VITE_SYNC_GITHUB_CLIENT_ID 中，tag 构建与手动构建验证两条路径共用
       VITE_SYNC_GITHUB_CLIENT_ID: ${{ secrets.VITE_SYNC_GITHUB_CLIENT_ID }}
+      # 只派生「四项签名 Secrets 是否齐全」的布尔值（不暴露密钥本身），供步骤 if 与 Release 说明使用：
+      # if 条件不支持 secrets context，必须通过 env 中转
+      ANDROID_RELEASE_SIGNING_READY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
     steps:
       # fetch-depth: 0 拉全量历史与 tag，「生成 Release 说明」步骤的 git log 需要对比上一个 tag
       - uses: actions/checkout@v4
@@ -105,6 +108,7 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ github.ref_name }}
+          ANDROID_SIGNING_NOTE: ${{ env.ANDROID_RELEASE_SIGNING_READY == 'true' && '已用发布密钥签名' || '未配置发布签名，使用 debug 签名，升级安装需先卸载旧版' }}
         run: |
           PREV_TAG=$(git describe --tags --abbrev=0 "${VERSION}^" 2>/dev/null || true)
           if [ -n "$PREV_TAG" ]; then
@@ -125,7 +129,7 @@ jobs:
           - Windows 10/11 的 NSIS 安装包（DockPilot_x64-setup.exe）见下方 Assets
           - Windows 便携版（DockPilot_x64_portable.exe）免安装：下载后放到任意目录双击即用，删除即卸载，与安装版共用同一份配置数据；需系统已有 WebView2 运行时（Windows 11 自带）
           - Windows 版仅支持远程连接（SSH / TLS / TCP）；所有 Windows 包未签名，首次运行 SmartScreen 会提示保留
-          - Android 手机版（DockPilot_*_android_arm64.apk，arm64-v8a，Android 8.0+）已签名，仅支持远程连接（SSH / TLS / TCP）；安装时允许未知来源即可
+          - Android 手机版（DockPilot_*_android_arm64.apk，arm64-v8a，Android 8.0+）仅支持远程连接（SSH / TLS / TCP）；安装时允许未知来源即可（${ANDROID_SIGNING_NOTE}）
 
           ### 📝 更新内容
           ${COMMITS}
@@ -137,15 +141,14 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       # Android 签名：keystore 经 Secrets 注入（base64 解码还原），Gradle 从
-      # 环境变量读取签名参数（gen/android/app/build.gradle.kts 的 release signingConfig）
+      # 环境变量读取签名参数（gen/android/app/build.gradle.kts 的 release signingConfig）。
+      # 四项 Secrets 任一缺失时跳过落盘，避免生成 0 字节 keystore 导致 Gradle 报错，
+      # 此时 build.gradle.kts 回落 debug 签名仍可产出可安装 APK
       - name: 配置 Android 签名
-        if: startsWith(github.ref, 'refs/tags/v') && matrix.platform == 'android'
+        if: startsWith(github.ref, 'refs/tags/v') && matrix.platform == 'android' && env.ANDROID_RELEASE_SIGNING_READY == 'true'
         shell: bash
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > src-tauri/gen/android/app/release.keystore
 

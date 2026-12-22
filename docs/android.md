@@ -9,7 +9,7 @@ DockPilot 的 Android 发行形态：与桌面端共享同一代码库与 Docker
 
 ## 安装
 
-从 [GitHub Releases](https://github.com/WuYiLingOps/dockpilot/releases) 下载 `DockPilot_<版本>_android_arm64.apk`，直接安装（系统提示「未知来源 / 未知应用」时允许本次安装即可）。APK 已做签名校验，请勿从非官方渠道获取。
+从 [GitHub Releases](https://github.com/WuYiLingOps/dockpilot/releases) 下载 `DockPilot_<版本>_android_arm64.apk`，直接安装（系统提示「未知来源 / 未知应用」时允许本次安装即可）。请勿从非官方渠道获取；若该版本的 Release 说明标注为 debug 签名，覆盖安装前需先卸载旧版（签名不同无法直接升级）。
 
 ## 连接与使用
 

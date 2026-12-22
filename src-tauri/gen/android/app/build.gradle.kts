@@ -19,13 +19,14 @@ android {
     signingConfigs {
         // CI 注入的 release keystore（ANDROID_KEYSTORE_FILE 指向 Secrets 解码出的文件）；
         // 变量缺失时不创建（release buildType 里按存在性判断是否启用）
-        val ksFile = System.getenv("ANDROID_KEYSTORE_FILE")
-        val ksPass = System.getenv("ANDROID_KEYSTORE_PASSWORD")
-        val keyAlias = System.getenv("ANDROID_KEY_ALIAS")
-        val keyPass = System.getenv("ANDROID_KEY_PASSWORD")
+        val ksFile = System.getenv("ANDROID_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+            ?.let { file(it) }?.takeIf { it.isFile && it.length() > 0 }
+        val ksPass = System.getenv("ANDROID_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+        val keyAlias = System.getenv("ANDROID_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+        val keyPass = System.getenv("ANDROID_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
         if (ksFile != null && ksPass != null && keyAlias != null && keyPass != null) {
             create("release") {
-                storeFile = file(ksFile)
+                storeFile = ksFile
                 storePassword = ksPass
                 this.keyAlias = keyAlias
                 keyPassword = keyPass
@@ -59,13 +60,9 @@ android {
                     .plus(getDefaultProguardFile("proguard-android-optimize.txt"))
                     .toList().toTypedArray()
             )
-            // CI 签名：keystore 经 Secrets 注入（release.yml 解码落盘），环境变量齐全才启用；
-            // 本地构建无这些变量时回落 debug 签名，不中断开发构建
-            val ksFile = System.getenv("ANDROID_KEYSTORE_FILE")
-            val ksPass = System.getenv("ANDROID_KEYSTORE_PASSWORD")
-            val keyAlias = System.getenv("ANDROID_KEY_ALIAS")
-            val keyPass = System.getenv("ANDROID_KEY_PASSWORD")
-            if (ksFile != null && ksPass != null && keyAlias != null && keyPass != null) {
+            // CI 签名：keystore 经 Secrets 注入（release.yml 解码落盘），环境变量齐全且非空才启用；
+            // 无 Secrets 或本地构建时回落 debug 签名，不中断开发构建
+            if (signingConfigs.findByName("release") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
