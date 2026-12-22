@@ -148,11 +148,11 @@ export function Compose({
             />
           </div>
           <div className="order-2 flex flex-1 items-center justify-end gap-2 sm:flex-none sm:ml-auto">
-            <Button variant="outline" onClick={() => setScanOpen(true)} className="mobile:h-11 mobile:px-4">
+            <Button variant="outline" onClick={() => setScanOpen(true)} className="mobile:h-11 mobile:whitespace-nowrap mobile:px-3 mobile:text-[14px]">
               <ScanSearch size={15} />
               {t("compose.scanAction")}
             </Button>
-            <Button variant="primary" onClick={() => setAddOpen(true)} className="mobile:h-11 mobile:px-4">
+            <Button variant="primary" onClick={() => setAddOpen(true)} className="mobile:h-11 mobile:whitespace-nowrap mobile:px-3 mobile:text-[14px]">
               <Plus size={15} />
               {t("compose.addProject")}
             </Button>

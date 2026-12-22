@@ -284,6 +284,9 @@ export const zh = {
     "已克隆配置；原容器正在运行，重启策略已改为不重启，端口与卷挂载很可能冲突，请确认后再启动",
   "containers.pageDesc": "{n} 个容器 · 点击行查看详情",
   "containers.create": "创建容器",
+  "containers.createAction": "创建",
+  "img.importAction": "导入",
+  "img.pullAction": "拉取",
   "containers.emptySearch": "没有匹配的容器",
   "containers.empty": "还没有容器",
   "containers.emptyHint": "运行 docker run 创建一个容器后这里会显示",
@@ -659,8 +662,8 @@ export const zh = {
   "compose.removeFailed": "移除失败: {err}",
   "compose.pageDesc": "{n} 个 compose 项目 · 点击行查看服务",
   "compose.scanButtonTitle": "扫描目录发现编排",
-  "compose.scanAction": "扫描编排",
-  "compose.addProject": "添加编排",
+  "compose.scanAction": "扫描",
+  "compose.addProject": "添加",
   "compose.cliBannerSsh":
     "远程服务器未检测到 Docker Compose CLI：项目识别与查看不受影响，但无法执行启动/停止等编排操作（请在服务器上安装）。",
   "compose.cliBannerLocal":

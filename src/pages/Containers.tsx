@@ -173,10 +173,10 @@ export function Containers({
                 setCloneSpec(null);
                 setCreateOpen(true);
               }}
-              className="mobile:h-11 mobile:px-4"
+              className="mobile:h-11 mobile:w-full mobile:justify-center mobile:whitespace-nowrap mobile:px-4 mobile:text-[15px]"
             >
               <Plus size={15} />
-              {t("containers.create")}
+              {t("containers.createAction")}
             </Button>
             <IconButton
               title={t("common.refresh")}

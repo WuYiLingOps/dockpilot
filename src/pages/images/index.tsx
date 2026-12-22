@@ -370,13 +370,13 @@ export function Images({
             </Select>
           </div>
           <div className="order-2 flex flex-1 items-center justify-end gap-2 sm:flex-none sm:ml-auto">
-            <Button variant="outline" onClick={() => void startImport()} className="mobile:h-11 mobile:px-4">
+            <Button variant="outline" onClick={() => void startImport()} className="mobile:h-11 mobile:w-full mobile:justify-center mobile:whitespace-nowrap mobile:px-4 mobile:text-[15px]">
               <FileUp size={15} />
-              {t("img.importImage")}
+              {t("img.importAction")}
             </Button>
-            <Button variant="primary" onClick={() => setPullOpen(true)} className="mobile:h-11 mobile:px-4">
+            <Button variant="primary" onClick={() => setPullOpen(true)} className="mobile:h-11 mobile:w-full mobile:justify-center mobile:whitespace-nowrap mobile:px-4 mobile:text-[15px]">
               <Download size={15} />
-              {t("img.pullImage")}
+              {t("img.pullAction")}
             </Button>
             <IconButton
               title={t("common.refresh")}

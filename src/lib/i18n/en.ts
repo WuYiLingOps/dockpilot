@@ -292,6 +292,9 @@ export const en: Record<MsgKey, string> = {
     "Configuration cloned; the original container is running, so its restart policy was set to no. Ports and volume mounts will likely conflict — review before starting.",
   "containers.pageDesc": "{n} containers · click a row for details",
   "containers.create": "Create container",
+  "containers.createAction": "Create",
+  "img.importAction": "Import",
+  "img.pullAction": "Pull",
   "containers.emptySearch": "No matching containers",
   "containers.empty": "No containers yet",
   "containers.emptyHint": "Containers created with docker run will show up here",
@@ -683,7 +686,7 @@ export const en: Record<MsgKey, string> = {
   "compose.pageDesc": "{n} compose projects · click a row to view services",
   "compose.scanButtonTitle": "Scan directories for compose projects",
   "compose.scanAction": "Scan",
-  "compose.addProject": "Add project",
+  "compose.addProject": "Add",
   "compose.cliBannerSsh":
     "Docker Compose CLI was not detected on the remote server: project discovery and viewing still work, but compose actions (start/stop) are unavailable. Install it on the server.",
   "compose.cliBannerLocal":
