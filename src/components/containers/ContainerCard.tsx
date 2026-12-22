@@ -176,7 +176,7 @@ export function ContainerCard({
           {/* 左缘状态色条 */}
           <span
             aria-hidden
-            className={cn("absolute inset-y-0 left-0 w-1", statusColor(c.state))}
+            className={cn("absolute inset-y-0 left-0 w-1.5", statusColor(c.state))}
           />
 
           {/* 头部：名称大字 + ⋯ 菜单 */}

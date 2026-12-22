@@ -436,7 +436,7 @@ export function SegmentedControl<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="inline-flex items-center gap-0.5 rounded-ctl bg-panel2 p-0.5 mobile:max-w-full mobile:overflow-x-auto">
+    <div className="inline-flex items-center gap-0.5 rounded-ctl bg-panel2 p-0.5 mobile:max-w-full mobile:overflow-x-auto mobile:rounded-full mobile:p-1">
       {options.map((o) => (
         <button
           key={o.key}
@@ -445,13 +445,13 @@ export function SegmentedControl<T extends string>({
           aria-label={o.icon ? o.label : undefined}
           onClick={() => onChange(o.key)}
           className={cn(
-            "h-6.5 rounded-[5px] text-[12px] font-medium transition-colors duration-150 mobile:h-10 mobile:shrink-0 mobile:px-3 mobile:text-[14px]",
+            "h-6.5 rounded-[5px] text-[12px] font-medium transition-colors duration-150 mobile:h-10 mobile:shrink-0 mobile:rounded-full mobile:px-4 mobile:text-[14px]",
             // cn 不合并类：图标段落（去 padding 定宽居中）与文字段落（px-3）按分支二选一，
             // 不能同属性叠写，否则 Tailwind v4 样式表里后定义的 px-3 会盖掉 px-0
             o.icon ? "flex w-8 items-center justify-center" : "px-3",
             value === o.key
-              ? "bg-panel text-fg shadow-sm"
-              : "text-fg2 hover:text-fg",
+              ? "bg-panel text-fg shadow-sm mobile:bg-accent mobile:text-on-accent mobile:shadow-none"
+              : "text-fg2 hover:text-fg mobile:text-fg2",
           )}
         >
           {o.icon ?? o.label}

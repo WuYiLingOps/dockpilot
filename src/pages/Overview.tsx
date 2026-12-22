@@ -2,11 +2,14 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
+  ArrowDown,
+  ArrowUp,
   ChartPie,
   ChevronRight,
   Cpu,
   FolderOpen,
   HardDrive,
+  Info,
   Layers,
   LayoutGrid,
   List,
@@ -20,6 +23,7 @@ import { formatBytes, formatCores, imageShortRef } from "../lib/format";
 import { useLang, useT } from "../lib/i18n";
 import type { MsgKey } from "../lib/i18n/zh";
 import { useSettings } from "../lib/settings";
+import { useIsAndroid } from "../lib/platform";
 import type { HostStatsDto, NamedSizeDto } from "../types/docker";
 import type { PageKey } from "../components/Sidebar";
 import {
@@ -30,7 +34,6 @@ import {
   PageHeader,
   RefreshIcon,
   SegmentedControl,
-  Spinner,
   StatusDot,
   statusText,
 } from "../components/ui";
@@ -504,6 +507,7 @@ export function Overview({
     return () => clearInterval(id);
   }, []);
 
+  const isAndroid = useIsAndroid();
   const [usageTab, setUsageTab] = useState<UsageTab>("containers");
   const [usageView, setUsageView] = useState<"treemap" | "list">("treemap");
   const [refreshing, setRefreshing] = useState(false);
@@ -835,9 +839,251 @@ export function Overview({
         </IconButton>
       </PageHeader>
 
-      {info.isLoading ? (
-        <div className="flex flex-1 items-center justify-center">
-          <Spinner className="h-6 w-6" />
+      {/* ===== 移动端仪表盘（参考图风格：状态卡/大数字卡/统计行）===== */}
+      {isAndroid ? (
+        <div className="flex flex-1 flex-col gap-3 overflow-auto p-4 pt-3">
+          {/* 状态卡：引擎状态胶囊 + 关键信息 + 大圆详情钮 */}
+          <section className="mobile-pressable flex shrink-0 items-center gap-4 rounded-card bg-panel p-5">
+            <div className="min-w-0 flex-1">
+              <span className="inline-flex items-center gap-2 rounded-full bg-panel2 px-3 py-1.5 text-[13px] font-semibold text-fg">
+                <StatusDot
+                  state={d ? "running" : info.isError ? "dead" : "created"}
+                />
+                {d
+                  ? t("overview.engineRunning")
+                  : info.isError
+                    ? t("overview.connectFailed")
+                    : t("overview.connecting")}
+              </span>
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
+                {engineChips.slice(0, 3).map((c, i) => (
+                  <span key={i} className="inline-flex min-w-0 items-center gap-1.5" title={c.title}>
+                    <c.icon size={12} className="shrink-0 text-fg3" />
+                    <span className="truncate text-[12px] text-fg2">{c.text}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setInfoOpen(true)}
+              aria-label={t("overview.details")}
+              className="mobile-pressable flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent active:opacity-85"
+            >
+              <Info size={26} strokeWidth={2} />
+            </button>
+          </section>
+
+          {/* 资源卡：CPU / 内存 两张内嵌子卡大数字 */}
+          <section className="shrink-0 rounded-card bg-panel p-4">
+            <div className="mb-2.5 flex items-center gap-2 text-[13px] font-semibold text-fg2">
+              <Activity size={14} className="text-fg3" />
+              {t("overview.realtime")}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="m-subcard">
+                <div className="flex items-center gap-1.5 text-[12px] text-fg3">
+                  <Cpu size={13} />
+                  CPU
+                </div>
+                <div className="mt-1.5 flex items-baseline gap-1">
+                  <span className="text-[28px] font-bold leading-none tabular-nums text-fg">
+                    {cpuPct.toFixed(1)}
+                  </span>
+                  <span className="text-[13px] text-fg3">%</span>
+                </div>
+                <div className="mt-1 text-[11px] text-fg3">
+                  {formatCores(info.data?.ncpu ?? 0)}
+                </div>
+              </div>
+              <div className="m-subcard">
+                <div className="flex items-center gap-1.5 text-[12px] text-fg3">
+                  <MemoryStick size={13} />
+                  {t("overview.mem")}
+                </div>
+                <div className="mt-1.5 flex items-baseline gap-1">
+                  <span className="text-[28px] font-bold leading-none tabular-nums text-fg">
+                    {memPct.toFixed(1)}
+                  </span>
+                  <span className="text-[13px] text-fg3">%</span>
+                </div>
+                <div className="mt-1 truncate text-[11px] text-fg3">
+                  {formatBytes(curMemUsed)} / {formatBytes(memTotal)}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 网络速度卡：上传/下载两张内嵌子卡大数字（速率差分 + 累计字节） */}
+          <section className="shrink-0 rounded-card bg-panel p-4">
+            <div className="mb-2.5 flex items-center gap-2 text-[13px] font-semibold text-fg2">
+              <Network size={14} className="text-fg3" />
+              {t("overview.netSpeed")}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="m-subcard">
+                <div className="flex items-center gap-1.5 text-[12px] text-fg3">
+                  <ArrowUp size={13} className="text-ok" />
+                  {t("overview.netUp")}
+                </div>
+                <div className="mt-1.5 flex items-baseline gap-1">
+                  <span className="text-[28px] font-bold leading-none tabular-nums text-fg">
+                    {formatBytes(txRate)}
+                  </span>
+                  <span className="text-[13px] text-fg3">B/s</span>
+                </div>
+                <div className="mt-1 truncate text-[11px] text-fg3">
+                  {t("overview.netTotal", { n: formatBytes(stats.data?.net_tx ?? 0) })}
+                </div>
+              </div>
+              <div className="m-subcard">
+                <div className="flex items-center gap-1.5 text-[12px] text-fg3">
+                  <ArrowDown size={13} className="text-accent" />
+                  {t("overview.netDown")}
+                </div>
+                <div className="mt-1.5 flex items-baseline gap-1">
+                  <span className="text-[28px] font-bold leading-none tabular-nums text-fg">
+                    {formatBytes(rxRate)}
+                  </span>
+                  <span className="text-[13px] text-fg3">B/s</span>
+                </div>
+                <div className="mt-1 truncate text-[11px] text-fg3">
+                  {t("overview.netTotal", { n: formatBytes(stats.data?.net_rx ?? 0) })}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 统计行卡：四列大数字（点击跳对应页） */}
+          <section className="grid shrink-0 grid-cols-4 rounded-card bg-panel px-2 py-4">
+            {[
+              {
+                label: t("overview.statContainers"),
+                value: containers.data?.length ?? 0,
+                page: "containers" as PageKey,
+              },
+              {
+                label: t("nav.images"),
+                value: df.data?.images_count ?? 0,
+                page: "images" as PageKey,
+              },
+              {
+                label: t("overview.statVolumes"),
+                value: df.data?.volumes_count ?? 0,
+                page: "storage" as PageKey,
+              },
+              {
+                label: t("nav.storage"),
+                value: networks.data?.length ?? 0,
+                page: "storage" as PageKey,
+              },
+            ].map((s) => (
+              <button
+                key={s.label}
+                type="button"
+                onClick={() => onNavigate(s.page, s.page === "storage" ? "volumes" : undefined)}
+                className="mobile-pressable flex min-w-0 flex-col items-center gap-1 rounded-2xl py-1 active:bg-hover"
+              >
+                <span className="text-[24px] font-bold leading-none tabular-nums text-fg">
+                  {s.value}
+                </span>
+                <span className="w-full truncate px-1 text-center text-[11px] text-fg3">
+                  {s.label}
+                </span>
+              </button>
+            ))}
+          </section>
+
+          {/* 用量统计卡（复用树图/占比结构） */}
+          <Card
+            icon={ChartPie}
+            title={t("overview.usage")}
+            className="shrink-0"
+            extra={
+              df.dataUpdatedAt ? (
+                <span className="hidden text-[11px] text-fg3 xl:inline">
+                  {t("overview.lastUpdated", { time: formatTime(df.dataUpdatedAt) })}
+                </span>
+              ) : null
+            }
+          >
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1">
+                <div className="flex items-baseline gap-2 pb-1.5">
+                  <span className="text-[12px] text-fg2">{t("overview.diskUsage")}</span>
+                  <span className="text-[15px] font-semibold tabular-nums text-fg">
+                    {formatBytes(usageTotal)}
+                  </span>
+                </div>
+                {usageRows.map((r) => (
+                  <UsageRow
+                    key={r.key}
+                    color={r.color}
+                    label={r.label}
+                    count={r.count}
+                    value={r.value}
+                    share={r.share}
+                    title={t("overview.usageRowTitle", { label: r.label, value: r.value })}
+                    onClick={r.onClick}
+                  />
+                ))}
+              </div>
+
+              <div className="flex flex-col gap-3 border-t border-edge/60 pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <SegmentedControl
+                      options={USAGE_TABS.map(({ key, labelKey }) => ({ key, label: t(labelKey) }))}
+                      value={usageTab}
+                      onChange={setUsageTab}
+                    />
+                    <div className="flex items-center gap-0.5 rounded-ctl bg-panel2 p-0.5">
+                      <ViewBtn
+                        active={usageView === "treemap"}
+                        title={t("overview.treemapView")}
+                        onClick={() => setUsageView("treemap")}
+                      >
+                        <LayoutGrid size={13} />
+                      </ViewBtn>
+                      <ViewBtn
+                        active={usageView === "list"}
+                        title={t("overview.listView")}
+                        onClick={() => setUsageView("list")}
+                      >
+                        <List size={13} />
+                      </ViewBtn>
+                    </div>
+                  </div>
+                  {dfd && (
+                    <span className="text-[11px] text-fg3">
+                      {t("overview.totalItems", { n: dfd[usageTab].length })}
+                    </span>
+                  )}
+                </div>
+                {usageView === "treemap" ? (
+                  <Treemap
+                    items={dfd?.[usageTab] ?? []}
+                    height={220}
+                    formatLabel={usageTab === "images" ? imageShortRef : undefined}
+                    colorFor={usageColorFor}
+                    tooltipExtra={usageTooltipExtra}
+                    onSelect={
+                      usageTab === "containers" ? openContainerDetail : undefined
+                    }
+                  />
+                ) : (
+                  <UsageList
+                    items={dfd?.[usageTab] ?? []}
+                    colorFor={usageColorFor}
+                    formatLabel={usageTab === "images" ? imageShortRef : undefined}
+                    onRowClick={
+                      usageTab === "containers" ? openContainerDetail : undefined
+                    }
+                  />
+                )}
+              </div>
+            </div>
+          </Card>
         </div>
       ) : (
         <div className="flex flex-1 flex-col gap-3 overflow-auto p-4 pt-2 mobile:gap-3 mobile:p-4 mobile:pt-3">

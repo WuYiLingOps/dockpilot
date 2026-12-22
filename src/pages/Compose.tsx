@@ -215,7 +215,7 @@ export function Compose({
           }
         />
       ) : viewMode === "cards" ? (
-        <div className="flex-1 overflow-auto p-4 pt-2">
+        <div className="flex-1 overflow-auto p-4 pt-2 mobile:p-4 mobile:pt-3">
           <div className={CARD_GRID}>
             {projects.map((p) => (
               <ComposeCard

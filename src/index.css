@@ -297,14 +297,15 @@ html.window-square #root {
 /* ------------------------------------------------------------------ */
 
 .platform-mobile {
-  /* 卡片视觉：16px 大圆角、无边框（靠色差分层）、柔和阴影 */
-  --m-card-radius: 16px;
+  /* 卡片视觉：24px 超大圆角、无边框（靠色差分层）、柔和阴影（参考仪表盘风格） */
+  --m-card-radius: 24px;
   --m-card-pad: 16px;
   --m-card-gap: 12px;
-  /* 字阶：正文 15 / 次要 13 / 标题 20（桌面 13/11/15） */
+  /* 字阶：正文 15 / 次要 13 / 标题 20 / 大数字 28（桌面 13/11/15） */
   --m-fs-body: 15px;
   --m-fs-sub: 13px;
   --m-fs-title: 20px;
+  --m-fs-bignum: 28px;
 }
 
 /* 通用卡片升级：rounded-card 的元素在移动端整体换肤 */
@@ -321,6 +322,14 @@ html.window-square #root {
 /* 页面容器：去桌面式的"外框包卡片"双层感 */
 .platform-mobile .mobile-page-pad {
   padding: 12px 16px calc(16px + var(--safe-bottom, 0px));
+}
+
+/* 内嵌子卡：卡片内的并排信息块（网络速度上传/下载、CPU/内存大数字等）。
+   用 panel2 色差分层 + 次级圆角，与外层 rounded-card 形成两级层次 */
+.platform-mobile .m-subcard {
+  background: var(--app-panel2);
+  border-radius: 16px;
+  padding: 14px 16px;
 }
 
 /* 触屏按压反馈（替代桌面 hover 的移动语言） */

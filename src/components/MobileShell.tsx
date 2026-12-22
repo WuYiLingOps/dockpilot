@@ -188,9 +188,10 @@ export function MobileShell({
         {/* 内容区 */}
         <main className="relative min-h-0 flex-1 overflow-hidden">{children}</main>
 
-        {/* 底部导航（安全区避让） */}
+        {/* 底部导航：悬浮胶囊（不通栏、左右留边、圆角容器） */}
+        <div className="shrink-0 px-3 pb-[max(8px,var(--safe-bottom,0px))] pt-1">
         <nav
-          className="flex shrink-0 items-stretch border-t border-edge bg-panel pb-[var(--safe-bottom,0px)]"
+          className="flex items-stretch rounded-[28px] bg-panel px-2 py-1.5 shadow-[0_4px_24px_rgba(0,0,0,0.22)]"
         >
           {TABS.map((tab) => (
             <NavTab
@@ -211,15 +212,16 @@ export function MobileShell({
             onClick={() => setMoreOpen((v) => !v)}
           />
         </nav>
+        </div>
 
         {/* 更多面板（底部上滑） */}
         {moreOpen && (
           <>
             <div
-              className="absolute inset-0 z-40 animate-fade bg-black/30"
+              className="absolute inset-0 z-[55] animate-fade bg-black/30"
               onClick={() => setMoreOpen(false)}
             />
-            <div className="absolute inset-x-0 bottom-0 z-50 animate-pop rounded-t-2xl border-t border-edge bg-panel pb-[var(--safe-bottom,0px)] shadow-[var(--app-shadow)]">
+            <div className="absolute inset-x-0 bottom-0 z-[60] animate-pop rounded-t-2xl border-t border-edge bg-panel pb-[max(12px,var(--safe-bottom,0px))] shadow-[var(--app-shadow)]">
               <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-edge-strong" />
               <div className="py-2">
                 {MORE_ITEMS.map((item) => (
@@ -286,8 +288,8 @@ function NavTab({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2",
-        active ? "text-accent" : "text-fg3",
+        "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl py-1.5 transition-colors",
+        active ? "bg-accent/12 text-accent" : "text-fg3",
       )}
     >
       {icon}
@@ -338,8 +340,8 @@ function MobileConnectionSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <div className="absolute inset-0 z-40 animate-fade bg-black/30" onClick={onClose} />
-      <div className="absolute inset-x-0 bottom-0 z-50 max-h-[70%] animate-pop overflow-y-auto rounded-t-2xl border-t border-edge bg-panel pb-[var(--safe-bottom,0px)] shadow-[var(--app-shadow)]">
+      <div className="absolute inset-0 z-[55] animate-fade bg-black/30" onClick={onClose} />
+      <div className="absolute inset-x-0 bottom-0 z-[60] max-h-[70%] animate-pop overflow-y-auto rounded-t-2xl border-t border-edge bg-panel pb-[max(12px,var(--safe-bottom,0px))] shadow-[var(--app-shadow)]">
         <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-edge-strong" />
         <div className="px-5 pb-1 pt-3 text-[13px] font-semibold text-fg2">
           {t("mobile.switchConnection")}
