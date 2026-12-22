@@ -149,7 +149,9 @@ export function Containers({
         {/* 查询组（筛选 + 搜索）与操作组（创建 + 刷新）各自成块：组内 flex-nowrap 永不拆散，
             flex-wrap 只在组边界断行，小窗口下刷新按钮不会被孤立到单独一行；
             搜索框允许收缩（min-w-0），宽度不足时缩短自身而非把组内控件挤成多行 */}
-        <div className="flex max-w-full flex-nowrap items-center gap-2">
+        {/* 查询组（筛选 + 搜索）与操作组（创建 + 刷新）各自成块：桌面 nowrap 单行；
+            移动端两行规则网格——行1 筛选/搜索各半，行2 主按钮占满 + 刷新固定 */}
+        <div className="flex max-w-full flex-nowrap items-center gap-2 mobile:grid mobile:w-full mobile:grid-cols-2 mobile:items-stretch mobile:gap-2 mobile:flex-wrap">
           {!isAndroid && (
           <SegmentedControl
             options={[
@@ -172,24 +174,25 @@ export function Containers({
           <Select
             value={stateFilter}
             onChange={(e) => setStateFilter(e.target.value as typeof stateFilter)}
-            className="w-40"
+            className="w-40 mobile:w-auto"
             title={t("containers.filterTitle")}
           >
             <option value="running">{t("containers.filterRunning", { n: runningCount })}</option>
             <option value="stopped">{t("containers.filterStopped", { n: stoppedCount })}</option>
             <option value="all">{t("containers.filterAll", { n: list.length })}</option>
           </Select>
-          <div className="min-w-0 flex-1 md:flex-none">
+          <div className="min-w-0 flex-1 md:flex-none mobile:min-w-0">
             <SearchInput value={search} onChange={onSearch} className="w-full md:w-44" />
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 mobile:grid mobile:grid-cols-[1fr_auto] mobile:items-stretch mobile:gap-2">
           <Button
             variant="primary"
             onClick={() => {
               setCloneSpec(null);
               setCreateOpen(true);
             }}
+            className="mobile:h-11 mobile:w-full mobile:justify-center mobile:text-[15px]"
           >
             <Plus size={15} />
             {t("containers.create")}
@@ -197,7 +200,7 @@ export function Containers({
           <IconButton
             title={t("common.refresh")}
             onClick={() => void query.refetch()}
-            className="h-8 w-8"
+            className="h-8 w-8 mobile:h-11 mobile:w-11"
           >
             <RefreshIcon spinning={query.isFetching} size={15} />
           </IconButton>

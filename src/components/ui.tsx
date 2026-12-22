@@ -478,8 +478,8 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
-  /** md：普通确认/输入弹窗；lg：宽表单弹窗（创建容器等） */
-  size?: "md" | "lg";
+  /** sm：移动端居中小卡浮层（不全屏）；md：普通确认/输入弹窗；lg：宽表单弹窗 */
+  size?: "sm" | "md" | "lg";
 }) {
   useEffect(() => {
     if (!open) return;
@@ -494,26 +494,58 @@ export function Modal({
   if (!open) return null;
   return (
     <div
-      className="animate-fade fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[2px] mobile:flex-col mobile:items-stretch mobile:justify-stretch mobile:p-0"
+      className={cn(
+        "animate-fade fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[2px]",
+        // sm 保持居中小卡；md/lg 移动端为全屏页形态
+        size === "sm" ? "" : "mobile:flex-col mobile:items-stretch mobile:justify-stretch mobile:p-0",
+      )}
       onClick={onClose}
     >
       <div
         className={cn(
           "animate-pop w-full rounded-xl border border-edge bg-panel p-5 shadow-[var(--app-shadow)]",
           size === "md" ? "max-w-md" : "max-w-2xl",
-          // 移动端：全屏页形态——吸顶标题、中部滚动、吸底 footer（无圆角边框）
-          "mobile:flex mobile:h-dvh mobile:flex-col mobile:rounded-none mobile:border-0 mobile:p-0 mobile:shadow-none",
+          // sm：移动端居中小卡浮层（大圆角紧凑卡，不占满屏）
+          size === "sm" &&
+            "mobile:mx-4 mobile:max-w-sm mobile:rounded-card mobile:border-0 mobile:p-4 mobile:shadow-[0_8px_40px_rgba(0,0,0,0.35)]",
+          // md/lg：移动端全屏页形态——吸顶标题、中部滚动、吸底 footer
+          size !== "sm" &&
+            "mobile:flex mobile:h-dvh mobile:flex-col mobile:rounded-none mobile:border-0 mobile:p-0 mobile:shadow-none",
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-3 flex items-center justify-between mobile:sticky mobile:top-0 mobile:z-10 mobile:shrink-0 mobile:border-b mobile:border-edge mobile:bg-panel mobile:pb-3 mobile:pt-[max(0.75rem,var(--safe-top,0px))]">
+        <div
+          className={cn(
+            "mb-3 flex items-center justify-between",
+            size !== "sm" &&
+              "mobile:sticky mobile:top-0 mobile:z-10 mobile:shrink-0 mobile:border-b mobile:border-edge mobile:bg-panel mobile:pb-3 mobile:pt-[max(0.75rem,var(--safe-top,0px))]",
+          )}
+        >
           <h3 className="text-[15px] font-semibold text-fg mobile:text-[17px]">{title}</h3>
           <IconButton title={t("common.close")} onClick={onClose}>
             <X size={16} />
           </IconButton>
         </div>
-        <div className="text-[13px] text-fg2 mobile:min-h-0 mobile:flex-1 mobile:overflow-y-auto mobile:px-5 mobile:py-4 mobile:text-[15px]">{children}</div>
-        {footer && <div className="mt-5 flex justify-end gap-2 mobile:sticky mobile:bottom-0 mobile:shrink-0 mobile:border-t mobile:border-edge mobile:bg-panel mobile:justify-stretch mobile:px-5 mobile:pb-[max(0.75rem,var(--safe-bottom,0px))] mobile:pt-3 [&>*]:mobile:flex-1 [&>*]:mobile:py-2.5">{footer}</div>}
+        <div
+          className={cn(
+            "text-[13px] text-fg2",
+            size !== "sm" &&
+              "mobile:min-h-0 mobile:flex-1 mobile:overflow-y-auto mobile:px-5 mobile:py-4 mobile:text-[15px]",
+          )}
+        >
+          {children}
+        </div>
+        {footer && (
+          <div
+            className={cn(
+              "mt-5 flex justify-end gap-2",
+              size !== "sm" &&
+                "mobile:sticky mobile:bottom-0 mobile:shrink-0 mobile:border-t mobile:border-edge mobile:bg-panel mobile:justify-stretch mobile:px-5 mobile:pb-[max(0.75rem,var(--safe-bottom,0px))] mobile:pt-3 [&>*]:mobile:flex-1 [&>*]:mobile:py-2.5",
+            )}
+          >
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );

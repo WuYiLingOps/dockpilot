@@ -139,7 +139,8 @@ export function Compose({
   return (
     <>
       <PageHeader title={t("nav.compose")} desc={t("compose.pageDesc", { n: projects.length })}>
-        <div className="flex max-w-full flex-nowrap items-center gap-2">
+        {/* 移动端两行规则网格：行1 搜索满宽；行2 添加占宽 + 扫描/刷新固定 */}
+        <div className="flex max-w-full flex-nowrap items-center gap-2 mobile:grid mobile:w-full mobile:grid-cols-1 mobile:items-stretch mobile:gap-2 mobile:flex-wrap">
           {!isAndroid && (
           <SegmentedControl
             options={[
@@ -159,24 +160,26 @@ export function Compose({
             onChange={switchViewMode}
           />
           )}
-          <div className="min-w-0 flex-1 md:flex-none">
+          <div className="min-w-0 flex-1 md:flex-none mobile:min-w-0">
             <SearchInput value={search} onChange={onSearch} className="w-full md:w-44" />
           </div>
         </div>
-        <IconButton
-          title={t("compose.scanButtonTitle")}
-          onClick={() => setScanOpen(true)}
-          className="h-8 w-8"
-        >
-          <ScanSearch size={15} />
-        </IconButton>
-        <Button variant="tinted" className="h-8 shrink-0" onClick={() => setAddOpen(true)}>
-          <Plus size={14} />
-          {t("compose.addProject")}
-        </Button>
-        <IconButton title={t("common.refresh")} onClick={() => void query.refetch()} className="h-8 w-8">
-          <RefreshIcon spinning={query.isFetching} size={15} />
-        </IconButton>
+        <div className="flex items-center gap-2 mobile:grid mobile:grid-cols-[1fr_auto_auto] mobile:items-stretch mobile:gap-2">
+          <Button variant="tinted" className="mobile:h-11 mobile:w-full mobile:justify-center mobile:text-[15px]" onClick={() => setAddOpen(true)}>
+            <Plus size={14} />
+            {t("compose.addProject")}
+          </Button>
+          <IconButton
+            title={t("compose.scanButtonTitle")}
+            onClick={() => setScanOpen(true)}
+            className="h-8 w-8 mobile:h-11 mobile:w-11"
+          >
+            <ScanSearch size={15} />
+          </IconButton>
+          <IconButton title={t("common.refresh")} onClick={() => void query.refetch()} className="h-8 w-8 mobile:h-11 mobile:w-11">
+            <RefreshIcon spinning={query.isFetching} size={15} />
+          </IconButton>
+        </div>
       </PageHeader>
 
       {cli.data && !cli.data.available && (

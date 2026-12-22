@@ -829,13 +829,16 @@ export function Overview({
   return (
     <>
       <PageHeader title={t("nav.overview")} desc={t("overview.pageDesc")}>
-        <IconButton
-          title={t("overview.refresh")}
-          onClick={() => void refresh()}
-          className={refreshing ? "text-accent" : ""}
-        >
-          <RefreshIcon spinning={refreshing} size={14} />
-        </IconButton>
+        {/* 移动端页头不放刷新（仪表盘已极简），桌面保留 */}
+        {!isAndroid && (
+          <IconButton
+            title={t("overview.refresh")}
+            onClick={() => void refresh()}
+            className={refreshing ? "text-accent" : ""}
+          >
+            <RefreshIcon spinning={refreshing} size={14} />
+          </IconButton>
+        )}
       </PageHeader>
 
       {/* ===== 移动端仪表盘（参考图风格：状态卡/大数字卡/统计行）===== */}
@@ -1272,12 +1275,26 @@ export function Overview({
         </div>
       )}
 
-      {/* 完整系统信息（原基础信息 11 行） */}
-      <Modal open={infoOpen} title={t("overview.sysInfo")} onClose={() => setInfoOpen(false)}>
+      {/* 完整系统信息：移动端为居中小窗（sm）紧凑信息列表；桌面行式 */}
+      <Modal
+        open={infoOpen}
+        title={t("overview.sysInfo")}
+        onClose={() => setInfoOpen(false)}
+        size="sm"
+      >
         <div className="py-1">
-          {infoRows.map(([label, value]) => (
-            <InfoRow key={label} label={label} value={value} />
-          ))}
+          {infoRows.map(([label, value]) =>
+            isAndroid ? (
+              <div key={label} className="border-b border-edge/50 py-2 last:border-0">
+                <div className="text-[11px] text-fg3">{label}</div>
+                <div className="mt-0.5 break-all font-mono text-[13px] leading-snug text-fg">
+                  {value}
+                </div>
+              </div>
+            ) : (
+              <InfoRow key={label} label={label} value={value} />
+            ),
+          )}
         </div>
       </Modal>
     </>
