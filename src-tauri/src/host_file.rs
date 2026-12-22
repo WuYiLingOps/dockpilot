@@ -287,6 +287,13 @@ mod tests {
             file_name("content://x/document/primary%3ADownload%2Fb.tar"),
             "b.tar"
         );
+    }
+
+    // Windows 风格路径仅在 Windows 上按 Path::file_name 取末段；
+    // 非 Windows 下反斜杠是合法文件名字符，整串会被当作文件名返回
+    #[test]
+    #[cfg(windows)]
+    fn file_name_extraction_windows_path() {
         assert_eq!(file_name("C:\\Users\\c.txt"), "c.txt");
     }
 

@@ -142,7 +142,9 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
+      # v4 使用 node24 且跳过已从 SDK 仓库下线的 deprecated `tools` 包
+      # （v3 默认安装 `tools platform-tools`，sdkmanager tools 会 exit 1）
+      - uses: android-actions/setup-android@v4
 
       - name: 安装 NDK
         run: sdkmanager --install "ndk;27.2.12479018" > /dev/null

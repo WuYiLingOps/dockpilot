@@ -523,7 +523,7 @@ mod tests {
     /// 依赖系统钥匙串的用例：CI/无桌面环境无 Secret Service，默认忽略。
     /// keyring 后端仅桌面编译，Android 目标下整个用例不生成
     #[test]
-    #[cfg_attr(target_os = "android", ignore)]
+    #[ignore]
     fn keyring_backend_roundtrip() {
         save_keyring("registry/test-rt", "v").unwrap();
         assert_eq!(

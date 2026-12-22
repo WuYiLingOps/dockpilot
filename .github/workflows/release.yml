@@ -55,7 +55,8 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
+      # v4 使用 node24 且跳过已从 SDK 仓库下线的 deprecated `tools` 包
+      - uses: android-actions/setup-android@v4
         if: matrix.platform == 'android'
 
       - name: 安装 NDK
