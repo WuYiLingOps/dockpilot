@@ -186,7 +186,7 @@ export function MobileShell({
         </header>
 
         {/* 内容区 */}
-        <main className="relative min-h-0 flex-1 overflow-hidden">{children}</main>
+        <main className="relative flex min-h-0 flex-1 flex-col overflow-hidden">{children}</main>
 
         {/* 底部导航：悬浮胶囊（不通栏、左右留边、圆角容器） */}
         <div className="shrink-0 px-3 pb-[max(8px,var(--safe-bottom,0px))] pt-1">

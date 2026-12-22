@@ -9,7 +9,6 @@ import {
   Cpu,
   FolderOpen,
   HardDrive,
-  Info,
   Layers,
   LayoutGrid,
   List,
@@ -868,9 +867,14 @@ export function Overview({
               type="button"
               onClick={() => setInfoOpen(true)}
               aria-label={t("overview.details")}
-              className="mobile-pressable flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent active:opacity-85"
+              className="mobile-pressable flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent active:opacity-85"
             >
-              <Info size={26} strokeWidth={2} />
+              <img
+                src="/app-icon.png"
+                alt=""
+                className="h-10 w-10 rounded-full object-contain"
+                draggable={false}
+              />
             </button>
           </section>
 
