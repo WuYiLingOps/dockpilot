@@ -17,6 +17,10 @@ import {
   Palette,
   RefreshCw,
   Terminal,
+  ChevronLeft,
+  ChevronRight,
+  Eraser,
+  Network,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -36,7 +40,6 @@ import { useT } from "../../lib/i18n";
 import type { MsgKey } from "../../lib/i18n/zh";
 import { useSettings, useUpdateSettings } from "../../lib/settings";
 import { useIsAndroid, useIsWindows } from "../../lib/platform";
-import { Eraser, Network } from "lucide-react";
 import { useTheme, type ThemeMode } from "../../lib/theme";
 import type { AppSettings } from "../../types/settings";
 import { Button, IconButton, SearchInput, Select, Spinner, Switch } from "../ui";
@@ -365,6 +368,8 @@ export function SettingsDialog({
 }) {
   const [active, setActive] = useState<SettingsCategory>("app");
   const [search, setSearch] = useState("");
+  /** 移动端两级导航：false=分类列表页，true=分类内容页（桌面恒显示双栏） */
+  const [mobileInCategory, setMobileInCategory] = useState(false);
   const isWindows = useIsWindows();
   const isAndroid = useIsAndroid();
 
@@ -390,7 +395,10 @@ export function SettingsDialog({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
   useEffect(() => {
-    if (!open) setSearch("");
+    if (!open) {
+      setSearch("");
+      setMobileInCategory(false);
+    }
   }, [open]);
 
   // 镜像加速面向 Linux 本机 daemon（/etc/docker/daemon.json），Windows/Android 隐藏
@@ -411,6 +419,10 @@ export function SettingsDialog({
       setActive(visible[0].key);
     }
   }, [q, visible, active]);
+  // 移动端：搜索时强制进入内容页（列表页的搜索即分类过滤，选中即查看）
+  useEffect(() => {
+    if (isAndroid && q) setMobileInCategory(true);
+  }, [isAndroid, q]);
 
   if (!open) return null;
 
@@ -626,101 +638,234 @@ export function SettingsDialog({
     }
   };
 
+  // ---------- 桌面：双栏弹窗（左分类+右内容） ----------
+  if (!isAndroid) {
+    return (
+      <div
+        className="animate-fade fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-6 backdrop-blur-[2px]"
+        onClick={onClose}
+      >
+        <div
+          className="animate-pop flex h-[min(640px,100%)] w-full max-w-[880px] overflow-hidden rounded-xl border border-edge bg-panel shadow-[var(--app-shadow)]"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* 左侧：搜索 + 分类导航 */}
+          <div className="flex w-52 shrink-0 flex-col border-r border-edge bg-panel2/40">
+            <div className="p-3 pb-2">
+              <SearchInput value={search} onChange={setSearch} placeholder={t("settings.searchPlaceholder")} />
+            </div>
+            <nav
+              className="flex-1 space-y-0.5 overflow-auto px-2 pb-3"
+              data-no-drag
+            >
+              {visible.map(({ key, labelKey, icon: Icon }) => (
+                <button
+                  key={key}
+                  type="button"
+                  title={t(labelKey)}
+                  onClick={() => setActive(key)}
+                  className={cn(
+                    "flex w-full items-center gap-2.5 rounded-btn px-2.5 py-2 text-[13px] font-medium transition-colors duration-150",
+                    active === key
+                      ? "bg-accent/12 text-accent"
+                      : "text-fg2 hover:bg-hover hover:text-fg",
+                  )}
+                >
+                  <Icon
+                    size={15}
+                    className={cn("shrink-0", active === key ? "" : "text-fg3")}
+                  />
+                  <span className="min-w-0 flex-1 truncate text-left">{t(labelKey)}</span>
+                </button>
+              ))}
+              {visible.length === 0 && (
+                <div className="px-2 py-6 text-center text-[12px] text-fg3">
+                  {t("settings.noMatch", { query: search.trim() })}
+                </div>
+              )}
+            </nav>
+          </div>
+
+          {/* 右侧：分类标题 + 内容 */}
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex h-12 shrink-0 items-center justify-between border-b border-edge px-4">
+              <div className="min-w-0">
+                <h2 className="text-[14px] font-semibold text-fg">{t(activeDef.labelKey)}</h2>
+                <p className="truncate text-[11px] text-fg3">{t(activeDef.descKey)}</p>
+              </div>
+              <IconButton title={t("appLog.closeHint")} onClick={onClose}>
+                <X size={16} />
+              </IconButton>
+            </div>
+            <div className="min-h-0 flex-1 overflow-auto p-4" data-no-drag>
+              <div className="space-y-3">{content()}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ---------- 移动端：两级页面 —— 分类列表页 ↔ 分类内容页 ----------
+  // 列表页：入口卡（空间清理/切换连接）+ 搜索 + 全部分类纵向列表（全部可见不截断）
+  // 内容页：返回钮 + 分类标题 + 内容
+  if (!mobileInCategory) {
+    return (
+      <div
+        className="animate-fade fixed inset-0 z-50 flex flex-col items-stretch bg-canvas"
+        onClick={onClose}
+      >
+        <div
+          className="animate-pop flex h-full w-full flex-col"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* 顶部：标题 + 关闭（安全区避让） */}
+          <div
+            className="flex shrink-0 items-center justify-between px-4 pb-2"
+            style={{ paddingTop: "calc(10px + var(--safe-top, 0px))" }}
+          >
+            <h2 className="text-[22px] font-bold text-fg">{t("nav.settings")}</h2>
+            <IconButton title={t("appLog.closeHint")} onClick={onClose}>
+              <X size={18} />
+            </IconButton>
+          </div>
+
+          <div className="flex min-h-0 flex-1 flex-col overflow-auto px-4 pb-[max(12px,var(--safe-bottom,0px))]">
+            {/* 移动端专属入口：空间清理 / 切换连接 */}
+            <div className="grid shrink-0 grid-cols-2 gap-2.5 pb-3">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenCleanup?.();
+                }}
+                className="mobile-pressable flex items-center gap-2.5 rounded-card bg-panel px-4 py-3.5 text-left active:bg-hover"
+              >
+                <Eraser size={18} className="shrink-0 text-fg2" />
+                <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-fg">
+                  {t("nav.cleanup")}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenConnectionSheet?.();
+                }}
+                className="mobile-pressable flex items-center gap-2.5 rounded-card bg-panel px-4 py-3.5 text-left active:bg-hover"
+              >
+                <Network size={18} className="shrink-0 text-fg2" />
+                <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-fg">
+                  {t("mobile.switchConnection")}
+                </span>
+              </button>
+            </div>
+
+            {/* 分类搜索 */}
+            <div className="shrink-0 pb-2">
+              <SearchInput value={search} onChange={setSearch} placeholder={t("settings.searchPlaceholder")} />
+            </div>
+
+            {/* 全部分类纵向列表（全部可见） */}
+            <div className="overflow-hidden rounded-card bg-panel" data-no-drag>
+              {visible.map(({ key, labelKey, descKey, icon: Icon }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    setActive(key);
+                    setMobileInCategory(true);
+                  }}
+                  className="flex w-full items-center gap-3 border-b border-edge/60 px-4 py-3.5 text-left last:border-0 active:bg-hover"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-panel2 text-fg2">
+                    <Icon size={17} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-medium text-fg">
+                      {t(labelKey)}
+                    </span>
+                    <span className="block truncate text-[11px] text-fg3">{t(descKey)}</span>
+                  </span>
+                  <ChevronRight size={16} className="shrink-0 text-fg3" />
+                </button>
+              ))}
+              {visible.length === 0 && (
+                <div className="px-4 py-8 text-center text-[13px] text-fg3">
+                  {t("settings.noMatch", { query: search.trim() })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 分类内容页：返回 + 分类标题 + 内容（含移动端专属入口卡，保持触达）
   return (
     <div
-      className="animate-fade fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-6 backdrop-blur-[2px] mobile:flex-col mobile:items-stretch mobile:justify-stretch mobile:p-0"
+      className="animate-fade fixed inset-0 z-50 flex flex-col items-stretch bg-canvas"
       onClick={onClose}
     >
       <div
-        className="animate-pop flex h-[min(640px,100%)] w-full max-w-[880px] overflow-hidden rounded-xl border border-edge bg-panel shadow-[var(--app-shadow)] mobile:h-dvh mobile:max-w-none mobile:flex-col mobile:rounded-none mobile:border-0 mobile:shadow-none"
+        className="animate-pop flex h-full w-full flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* 左侧：搜索 + 分类导航（移动端转为顶部横滚 tab） */}
-        <div className="flex w-52 shrink-0 flex-col border-r border-edge bg-panel2/40 mobile:w-full mobile:flex-row mobile:items-center mobile:border-b mobile:border-r-0 mobile:bg-panel">
-          <div className="p-3 pb-2 mobile:w-44 mobile:shrink-0 mobile:pb-2 mobile:pt-[max(0.5rem,var(--safe-top,0px))]">
-            <SearchInput value={search} onChange={setSearch} placeholder={t("settings.searchPlaceholder")} />
-          </div>
-          <div className="mobile:relative">
-          <nav
-            className="flex-1 space-y-0.5 overflow-auto px-2 pb-3 mobile:flex mobile:min-h-11 mobile:flex-1 mobile:flex-row mobile:items-center mobile:gap-1 mobile:space-y-0 mobile:overflow-x-auto mobile:overflow-y-hidden mobile:px-2 mobile:pb-2 [&_button]:mobile:w-auto [&_button]:mobile:shrink-0 [&_button]:mobile:whitespace-nowrap"
-            data-no-drag
+        {/* 顶部：返回 + 分类标题 + 关闭（安全区避让） */}
+        <div
+          className="flex shrink-0 items-center gap-2 border-b border-edge bg-panel px-3 pb-2"
+          style={{ paddingTop: "calc(10px + var(--safe-top, 0px))" }}
+        >
+          <IconButton
+            title={t("cd.back")}
+            onClick={() => {
+              setMobileInCategory(false);
+              setSearch("");
+            }}
           >
-            {visible.map(({ key, labelKey, icon: Icon }) => (
-              <button
-                key={key}
-                type="button"
-                title={t(labelKey)}
-                onClick={() => setActive(key)}
-                className={cn(
-                  "flex w-full items-center gap-2.5 rounded-btn px-2.5 py-2 text-[13px] font-medium transition-colors duration-150",
-                  active === key
-                    ? "bg-accent/12 text-accent"
-                    : "text-fg2 hover:bg-hover hover:text-fg",
-                )}
-              >
-                <Icon
-                  size={15}
-                  className={cn("shrink-0", active === key ? "" : "text-fg3")}
-                />
-                <span className="min-w-0 flex-1 truncate text-left">{t(labelKey)}</span>
-              </button>
-            ))}
-            {visible.length === 0 && (
-              <div className="px-2 py-6 text-center text-[12px] text-fg3">
-                {t("settings.noMatch", { query: search.trim() })}
-              </div>
-            )}
-          </nav>
-          {/* 右缘渐隐：提示 Tab 可横滑 */}
-          <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-8 bg-gradient-to-l from-panel to-transparent mobile:block" />
+            <ChevronLeft size={18} />
+          </IconButton>
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-[16px] font-semibold text-fg">{t(activeDef.labelKey)}</h2>
           </div>
+          <IconButton title={t("appLog.closeHint")} onClick={onClose}>
+            <X size={18} />
+          </IconButton>
         </div>
 
-        {/* 右侧：分类标题 + 内容 */}
-        <div className="flex min-w-0 flex-1 flex-col">
-        {/* 移动端专属入口：空间清理 / 切换连接（原「更多」面板项收编进设置） */}
-        {isAndroid && (
-          <div className="grid shrink-0 grid-cols-2 gap-2.5 border-b border-edge px-4 py-3">
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenCleanup?.();
-              }}
-              className="mobile-pressable flex items-center gap-2.5 rounded-card bg-panel2 px-4 py-3 text-left active:bg-hover"
-            >
-              <Eraser size={18} className="shrink-0 text-fg2" />
-              <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-fg">
-                {t("nav.cleanup")}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenConnectionSheet?.();
-              }}
-              className="mobile-pressable flex items-center gap-2.5 rounded-card bg-panel2 px-4 py-3 text-left active:bg-hover"
-            >
-              <Network size={18} className="shrink-0 text-fg2" />
-              <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-fg">
-                {t("mobile.switchConnection")}
-              </span>
-            </button>
-          </div>
-        )}
-          <div className="flex h-12 shrink-0 items-center justify-between border-b border-edge px-4">
-            <div className="min-w-0">
-              <h2 className="text-[14px] font-semibold text-fg">{t(activeDef.labelKey)}</h2>
-              <p className="truncate text-[11px] text-fg3">{t(activeDef.descKey)}</p>
-            </div>
-            <IconButton title={t("appLog.closeHint")} onClick={onClose}>
-              <X size={16} />
-            </IconButton>
-          </div>
-          <div className="min-h-0 flex-1 overflow-auto p-4" data-no-drag>
-            <div className="space-y-3">{content()}</div>
-          </div>
+        {/* 移动端专属入口（内容页内也保留触达） */}
+        <div className="grid shrink-0 grid-cols-2 gap-2.5 border-b border-edge bg-panel px-4 py-3">
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenCleanup?.();
+            }}
+            className="mobile-pressable flex items-center gap-2.5 rounded-card bg-panel2 px-4 py-3 text-left active:bg-hover"
+          >
+            <Eraser size={18} className="shrink-0 text-fg2" />
+            <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-fg">
+              {t("nav.cleanup")}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenConnectionSheet?.();
+            }}
+            className="mobile-pressable flex items-center gap-2.5 rounded-card bg-panel2 px-4 py-3 text-left active:bg-hover"
+          >
+            <Network size={18} className="shrink-0 text-fg2" />
+            <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-fg">
+              {t("mobile.switchConnection")}
+            </span>
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-auto p-4" data-no-drag>
+          <div className="space-y-3">{content()}</div>
         </div>
       </div>
     </div>

@@ -353,21 +353,23 @@ export function Images({
                 className="w-full"
               />
             </div>
-            <Select
-              value={groupFilter}
-              onChange={(e) => setGroupFilter(e.target.value)}
-              className="w-40 shrink-0 mobile:w-[108px] mobile:shrink"
-              title={t("img.groupFilterTitle")}
-            >
-              <option value="">
-                {t("img.allSources", { n: list.length })}
-              </option>
-              {groups.map(([g, count]) => (
-                <option key={g} value={g}>
-                  {imageGroupLabel(g)}（{count}）
+            {!isAndroid && (
+              <Select
+                value={groupFilter}
+                onChange={(e) => setGroupFilter(e.target.value)}
+                className="w-40 shrink-0"
+                title={t("img.groupFilterTitle")}
+              >
+                <option value="">
+                  {t("img.allSources", { n: list.length })}
                 </option>
-              ))}
-            </Select>
+                {groups.map(([g, count]) => (
+                  <option key={g} value={g}>
+                    {imageGroupLabel(g)}（{count}）
+                  </option>
+                ))}
+              </Select>
+            )}
           </div>
           <div className="order-2 flex flex-1 items-center justify-end gap-2 sm:flex-none sm:ml-auto">
             <Button variant="outline" onClick={() => void startImport()} className="mobile:h-11 mobile:w-full mobile:justify-center mobile:whitespace-nowrap mobile:px-4 mobile:text-[15px]">
