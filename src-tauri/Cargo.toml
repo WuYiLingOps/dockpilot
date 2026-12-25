@@ -1,6 +1,6 @@
 [package]
 name = "dockpilot"
-version = "2.0.0"
+version = "2.0.1"
 description = "轻量级 Docker 桌面管理工具"
 authors = ["hj"]
 edition = "2021"

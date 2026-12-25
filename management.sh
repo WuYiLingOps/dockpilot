@@ -62,6 +62,18 @@ format_duration() {
     fi
 }
 
+# 大小格式化：KB → "X.X GB" / "X.X MB" / "X KB"
+format_size_kb() {
+    local kb="${1:-0}"
+    if [ "${kb}" -ge 1048576 ]; then
+        awk -v k="${kb}" 'BEGIN { printf "%.1f GB", k / 1048576 }'
+    elif [ "${kb}" -ge 1024 ]; then
+        awk -v k="${kb}" 'BEGIN { printf "%.1f MB", k / 1024 }'
+    else
+        echo "${kb} KB"
+    fi
+}
+
 APP_NAME="dock-pilot"   # deb 包名（Tauri 由 productName 生成，dpkg 查询/卸载均用它）
 PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SCRIPT_PATH="${PROJECT_DIR}/$(basename "$0")"
@@ -347,6 +359,36 @@ build_deb() {
     build_bundles deb build "$@"
 }
 
+# 清理 Rust / Android 构建缓存（target 目录与 Gradle 构建产物）
+clean_caches() {
+    local rel path size_kb total_kb=0 cleaned=0
+    local targets=(
+        "src-tauri/target"
+        "src-tauri/gen/android/app/build"
+        "src-tauri/gen/android/app/.cxx"
+        "src-tauri/gen/android/.gradle"
+        "src-tauri/gen/android/build"
+    )
+    for rel in "${targets[@]}"; do
+        path="${PROJECT_DIR}/${rel}"
+        [ -e "${path}" ] || continue
+        size_kb=$(du -sk "${path}" 2>/dev/null | awk '{print $1}')
+        size_kb="${size_kb:-0}"
+        if ! rm -rf "${path}" || [ -e "${path}" ]; then
+            color "清理 ${rel} 失败（可能被占用，请关闭正在运行的应用/编辑器后重试）" 1
+            exit 1
+        fi
+        total_kb=$((total_kb + size_kb))
+        cleaned=1
+        color "已清理 ${rel} ($(format_size_kb "${size_kb}"))" 0
+    done
+    if [ "${cleaned}" -eq 0 ]; then
+        color "没有可清理的构建缓存" 2
+    else
+        color "共释放 $(format_size_kb "${total_kb}") 磁盘空间" 0
+    fi
+}
+
 # 安装 deb
 install_deb() {
     ensure_root install
@@ -408,7 +450,7 @@ uninstall_deb() {
 
 # 显示帮助
 show_help() {
-    echo "用法: $0 [build [版本号] | version [版本号] | install | uninstall]"
+    echo "用法: $0 [build [版本号] | version [版本号] | install | uninstall | clean]"
     echo ""
     echo "命令:"
     echo "  build [版本号]      打包 deb；传版本号时先同步更新项目版本，"
@@ -417,6 +459,7 @@ show_help() {
     echo "                      传版本号时同步更新版本号，不执行构建"
     echo "  install             安装最新的 deb（自动通过 sudo 提权）"
     echo "  uninstall           卸载 ${APP_NAME}（自动通过 sudo 提权）"
+    echo "  clean               清理 Rust/Android 构建缓存（src-tauri/target 等）"
     echo "  -h,--help           显示帮助"
     echo ""
     echo "示例:"
@@ -425,6 +468,7 @@ show_help() {
     echo "  $0 version 0.3.2"
     echo "  $0 install"
     echo "  $0 uninstall"
+    echo "  $0 clean"
 }
 
 # 交互菜单
@@ -433,13 +477,15 @@ show_menu() {
     echo "  1) 打包 deb"
     echo "  2) 安装 deb（自动通过 sudo 提权）"
     echo "  3) 卸载（自动通过 sudo 提权）"
+    echo "  4) 清理构建缓存"
     echo "  h) 帮助  q) 退出"
     local choice
-    read -rp "输入选项 [1-3/h/q]: " choice
+    read -rp "输入选项 [1-4/h/q]: " choice
     case "$choice" in
         1) build_deb ;;
         2) install_deb ;;
         3) uninstall_deb ;;
+        4) clean_caches ;;
         h|H) show_help ;;
         q|Q|"") exit 0 ;;
         *) color "无效选项: ${choice}" 1 ; exit 1 ;;
@@ -472,6 +518,9 @@ main() {
             ;;
         uninstall)
             uninstall_deb
+            ;;
+        clean)
+            clean_caches
             ;;
         -h|--help|help)
             show_help

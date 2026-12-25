@@ -5,6 +5,17 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.1] - 2026-12-25
+
+### 修复
+
+- **桌面端列表/卡片视图切换回归**：v2.0.0 三页页头统一重构时，容器/镜像/编排页的列表/卡片切换控件被误删（桌面端只能跟随设置默认视图，无法手动切换）。现按原规则恢复：桌面端页头保留切换入口（操作区首位，偏好仍本地持久化），Android 移动端维持恒为卡片视图、无切换入口不变
+- **管理脚本新增 `clean` 命令**：`management.sh` / `management.ps1` 新增构建缓存清理（src-tauri/target 与 Android Gradle 构建产物，逐目录统计并汇总释放空间），接入帮助、交互菜单与用法注释
+
+### 变更
+
+- **版本号同步**：package.json / Cargo.toml / tauri.conf.json 同步至 2.0.1，Android versionCode 递增为 2000001
+
 ## [2.0.0] - 2026-12-22
 
 ### 新增

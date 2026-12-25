@@ -3,7 +3,7 @@
 #FileName:      management.ps1
 #Description:   DockPilot 打包/安装/卸载脚本（management.sh 的 Windows 版）
 #Usage:         .\management.ps1 [build [版本号] | version [版本号] | install | uninstall |
-#               dev | -h|--help]
+#               dev | clean | -h|--help]
 #Note:          首次运行被执行策略拦截时：
 #               powershell -ExecutionPolicy Bypass -File .\management.ps1 <命令>
 #********************************************************************
@@ -64,6 +64,19 @@ function Format-Duration([double]$Seconds) {
         "{0} 分 {1} 秒" -f ([int][Math]::Floor($total / 60)), ($total % 60)
     } else {
         "$total 秒"
+    }
+}
+
+# 大小格式化：字节 → "X.X GB" / "X.X MB" / "X KB"
+function Format-Size([double]$Bytes) {
+    if ($Bytes -ge 1GB) {
+        "{0:N1} GB" -f ($Bytes / 1GB)
+    } elseif ($Bytes -ge 1MB) {
+        "{0:N1} MB" -f ($Bytes / 1MB)
+    } elseif ($Bytes -ge 1KB) {
+        "{0:N0} KB" -f ($Bytes / 1KB)
+    } else {
+        "$([int]$Bytes) B"
     }
 }
 
@@ -432,9 +445,44 @@ function Invoke-Dev {
     & npm run tauri dev
 }
 
+# 清理 Rust / Android 构建缓存（target 目录与 Gradle 构建产物）
+function Invoke-Clean {
+    $targets = @(
+        'src-tauri\target',
+        'src-tauri\gen\android\app\build',
+        'src-tauri\gen\android\app\.cxx',
+        'src-tauri\gen\android\.gradle',
+        'src-tauri\gen\android\build'
+    )
+    $totalBytes = 0
+    $cleaned = $false
+    foreach ($rel in $targets) {
+        $path = Join-Path $ProjectDir $rel
+        if (-not (Test-Path -LiteralPath $path)) { continue }
+        $sum = Get-ChildItem -LiteralPath $path -Recurse -Force -File -ErrorAction SilentlyContinue |
+            Measure-Object -Property Length -Sum
+        $bytes = if ($sum -and $sum.Sum) { [double]$sum.Sum } else { 0 }
+        try {
+            Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction Stop
+        } catch {
+            Write-Status "清理 $rel 失败（可能被占用，请关闭正在运行的应用/编辑器后重试）" 1
+            Write-Host "      $($_.Exception.Message)"
+            exit 1
+        }
+        $totalBytes += $bytes
+        $cleaned = $true
+        Write-Status "已清理 $rel ($(Format-Size $bytes))" 0
+    }
+    if (-not $cleaned) {
+        Write-Status "没有可清理的构建缓存" 2
+    } else {
+        Write-Status "共释放 $(Format-Size $totalBytes) 磁盘空间" 0
+    }
+}
+
 # 显示帮助
 function Show-Help {
-    Write-Host "用法: .\management.ps1 [build [版本号] | version [版本号] | install | uninstall | dev | -h|--help]"
+    Write-Host "用法: .\management.ps1 [build [版本号] | version [版本号] | install | uninstall | dev | clean | -h|--help]"
     Write-Host ""
     Write-Host "命令:"
     Write-Host "  build [版本号]      打包 NSIS 安装包；传版本号时先同步更新项目版本，"
@@ -445,6 +493,7 @@ function Show-Help {
     Write-Host "  install [-Yes]      静默安装最新的 NSIS 安装包（-Yes 跳过覆盖/升级确认）"
     Write-Host "  uninstall           静默卸载已安装的 DockPilot"
     Write-Host "  dev                 启动开发调试（npm run tauri dev）"
+    Write-Host "  clean               清理 Rust/Android 构建缓存（src-tauri\target 等）"
     Write-Host "  -h,--help           显示帮助"
     Write-Host ""
     Write-Host "示例:"
@@ -454,6 +503,7 @@ function Show-Help {
     Write-Host "  .\management.ps1 version 0.3.2"
     Write-Host "  .\management.ps1 install"
     Write-Host "  .\management.ps1 uninstall"
+    Write-Host "  .\management.ps1 clean"
 }
 
 # 交互菜单
@@ -463,6 +513,7 @@ function Show-Menu {
     Write-Host "  2) 安装安装包"
     Write-Host "  3) 卸载"
     Write-Host "  4) 开发调试 (tauri dev)"
+    Write-Host "  5) 清理构建缓存 (clean)"
     Write-Host "  h) 帮助  q) 退出"
     $choice = Read-Host "输入选项"
     switch -regex ($choice) {
@@ -470,6 +521,7 @@ function Show-Menu {
         '^2$'    { Invoke-Install }
         '^3$'    { Invoke-Uninstall }
         '^4$'    { Invoke-Dev }
+        '^5$'    { Invoke-Clean }
         '^[hH]$' { Show-Help }
         '^[qQ]$' { exit 0 }
         '^$'     { exit 0 }
@@ -494,6 +546,7 @@ switch ($Command) {
     'install'    { Invoke-Install }
     'uninstall'  { Invoke-Uninstall }
     'dev'        { Invoke-Dev }
+    'clean'      { Invoke-Clean }
     'help'       { Show-Help }
     '-h'         { Show-Help }
     '--help'     { Show-Help }
