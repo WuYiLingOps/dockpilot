@@ -5,6 +5,8 @@ import {
   FileDown,
   FileUp,
   Image as ImageIcon,
+  LayoutGrid,
+  LayoutList,
   Play,
   Tag,
   Trash2,
@@ -39,6 +41,7 @@ import {
   PageHeader,
   RefreshIcon,
   SearchInput,
+  SegmentedControl,
   Select,
   Spinner,
   StateBadge,
@@ -82,7 +85,7 @@ export function Images({
   // 视图模式：设置默认值（随云同步）+ 页头切换写 localStorage 会话覆盖；
   // Android 默认卡片视图（触屏无行 hover，卡片操作区常显）
   const isAndroid = useIsAndroid();
-  const { viewMode } = useViewMode(
+  const { viewMode, switchViewMode } = useViewMode(
     "dockpilot.images.view",
     isAndroid ? "cards" : settings?.images_default_view === "cards" ? "cards" : "list",
   );
@@ -372,6 +375,25 @@ export function Images({
             )}
           </div>
           <div className="order-2 flex flex-1 items-center justify-end gap-2 sm:flex-none sm:ml-auto">
+            {/* 列表/卡片视图切换：仅桌面端（Android 恒为卡片视图，无切换入口） */}
+            {!isAndroid && (
+              <SegmentedControl
+                options={[
+                  {
+                    key: "list",
+                    label: t("img.viewList"),
+                    icon: <LayoutList size={15} strokeWidth={1.8} />,
+                  },
+                  {
+                    key: "cards",
+                    label: t("img.viewCards"),
+                    icon: <LayoutGrid size={15} strokeWidth={1.8} />,
+                  },
+                ]}
+                value={viewMode}
+                onChange={switchViewMode}
+              />
+            )}
             <Button variant="outline" onClick={() => void startImport()} className="mobile:h-11 mobile:w-full mobile:justify-center mobile:whitespace-nowrap mobile:px-4 mobile:text-[15px]">
               <FileUp size={15} />
               {t("img.importAction")}

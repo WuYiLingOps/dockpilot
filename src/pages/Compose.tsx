@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Layers,
+  LayoutGrid,
+  LayoutList,
   Plus,
   Square,
   Play,
@@ -31,6 +33,7 @@ import {
   PageHeader,
   RefreshIcon,
   SearchInput,
+  SegmentedControl,
   Spinner,
   StatusDot,
 } from "../components/ui";
@@ -78,7 +81,7 @@ export function Compose({
   const [scanOpen, setScanOpen] = useState(false);
   // 视图模式：设置默认值（随云同步）+ 页头切换写 localStorage 会话覆盖
   const isAndroid = useIsAndroid();
-  const { viewMode } = useViewMode(
+  const { viewMode, switchViewMode } = useViewMode(
     VIEW_KEY,
     isAndroid ? "cards" : settings?.compose_default_view === "cards" ? "cards" : "list",
   );
@@ -148,6 +151,25 @@ export function Compose({
             />
           </div>
           <div className="order-2 flex flex-1 items-center justify-end gap-2 sm:flex-none sm:ml-auto">
+            {/* 列表/卡片视图切换：仅桌面端（Android 恒为卡片视图，无切换入口） */}
+            {!isAndroid && (
+              <SegmentedControl
+                options={[
+                  {
+                    key: "list",
+                    label: t("compose.viewList"),
+                    icon: <LayoutList size={15} strokeWidth={1.8} />,
+                  },
+                  {
+                    key: "cards",
+                    label: t("compose.viewCards"),
+                    icon: <LayoutGrid size={15} strokeWidth={1.8} />,
+                  },
+                ]}
+                value={viewMode}
+                onChange={switchViewMode}
+              />
+            )}
             <Button variant="outline" onClick={() => setScanOpen(true)} className="mobile:h-11 mobile:whitespace-nowrap mobile:px-3 mobile:text-[14px]">
               <ScanSearch size={15} />
               {t("compose.scanAction")}

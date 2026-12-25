@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Boxes,
   Copy,
+  LayoutGrid,
+  LayoutList,
   Pause,
   Play,
   Plus,
@@ -34,6 +36,7 @@ import {
   PortChips,
   RefreshIcon,
   SearchInput,
+  SegmentedControl,
   Select,
   Spinner,
   StatusDot,
@@ -72,7 +75,7 @@ export function Containers({
   const isAndroid = useIsAndroid();
   // 视图模式：设置默认值（随云同步）+ 页头切换写 localStorage 会话覆盖；
   // Android 无列表横向空间，默认卡片视图（用户手动切换后走会话覆盖）
-  const { viewMode } = useViewMode(
+  const { viewMode, switchViewMode } = useViewMode(
     VIEW_KEY,
     isAndroid ? "cards" : settings?.containers_default_view === "cards" ? "cards" : "list",
   );
@@ -167,6 +170,25 @@ export function Containers({
             </Select>
           </div>
           <div className="order-2 flex flex-1 items-center justify-end gap-2 sm:flex-none sm:ml-auto">
+            {/* 列表/卡片视图切换：仅桌面端（Android 恒为卡片视图，无切换入口） */}
+            {!isAndroid && (
+              <SegmentedControl
+                options={[
+                  {
+                    key: "list",
+                    label: t("containers.viewList"),
+                    icon: <LayoutList size={15} strokeWidth={1.8} />,
+                  },
+                  {
+                    key: "cards",
+                    label: t("containers.viewCards"),
+                    icon: <LayoutGrid size={15} strokeWidth={1.8} />,
+                  },
+                ]}
+                value={viewMode}
+                onChange={switchViewMode}
+              />
+            )}
             <Button
               variant="primary"
               onClick={() => {
