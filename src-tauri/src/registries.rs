@@ -168,11 +168,7 @@ pub async fn save_registry(app: tauri::AppHandle, spec: RegistrySpec) -> CmdResu
     profile.username = username;
     profile.skip_tls_verify = spec.skip_tls_verify;
     // 默认命名空间：去首尾空白与斜杠（与 sanitize 同规则）
-    profile.default_namespace = spec
-        .default_namespace
-        .trim()
-        .trim_matches('/')
-        .to_string();
+    profile.default_namespace = spec.default_namespace.trim().trim_matches('/').to_string();
 
     // 密码：非空才写入密钥库；新建必须提供
     let password = spec.password.unwrap_or_default();

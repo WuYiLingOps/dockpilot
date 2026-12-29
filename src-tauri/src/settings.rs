@@ -464,11 +464,7 @@ pub fn sanitize_for(mut s: AppSettings, platform: Platform) -> AppSettings {
         r.registry = normalize_registry_host(&r.registry);
         r.username = r.username.trim().to_string();
         // 默认命名空间：去首尾空白与斜杠（存纯命名空间，拼接时统一加 /）
-        r.default_namespace = r
-            .default_namespace
-            .trim()
-            .trim_matches('/')
-            .to_string();
+        r.default_namespace = r.default_namespace.trim().trim_matches('/').to_string();
         if SecretBackend::parse(&r.secret_backend).is_none() {
             // Android 无钥匙串，凭据固定走加密文件后端；桌面默认钥匙串
             r.secret_backend = match platform {
