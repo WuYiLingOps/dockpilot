@@ -143,24 +143,12 @@ jobs:
 
           Windows 安装版与便携版二选一；点击包名即可下载。
 
-          **Windows 10/11 (x64)**
-
-          | 类型 | 包 |
-          | ---- | ---- |
-          | 安装版 | [DockPilot_${V}_x64-setup.exe](${DL}/DockPilot_${V}_x64-setup.exe) |
-          | 便携版 | [DockPilot_${V}_x64_portable.exe](${DL}/DockPilot_${V}_x64_portable.exe)（免安装，见下方说明） |
-
-          **Linux (x64)**
-
-          | 类型 | 包 |
-          | ---- | ---- |
-          | deb 安装包 | [DockPilot_${V}_amd64.deb](${DL}/DockPilot_${V}_amd64.deb) |
-
-          **Android 8.0+ (arm64-v8a)**
-
-          | 类型 | 包 |
-          | ---- | ---- |
-          | APK | [DockPilot_${V}_android_arm64.apk](${DL}/DockPilot_${V}_android_arm64.apk) |
+          | 平台 | 类型 | 包 |
+          | ---- | ---- | ---- |
+          | Windows 10/11 (x64) | 安装版 | [DockPilot_${V}_x64-setup.exe](${DL}/DockPilot_${V}_x64-setup.exe) |
+          | Windows 10/11 (x64) | 便携版 | [DockPilot_${V}_x64_portable.exe](${DL}/DockPilot_${V}_x64_portable.exe) |
+          | Linux (x64) | deb 安装包 | [DockPilot_${V}_amd64.deb](${DL}/DockPilot_${V}_amd64.deb) |
+          | Android 8.0+ (arm64-v8a) | APK | [DockPilot_${V}_android_arm64.apk](${DL}/DockPilot_${V}_android_arm64.apk) |
 
           - 便携版免安装：放到任意目录双击即用，删除即卸载，与安装版共用同一份配置数据；需系统已有 WebView2 运行时（Windows 11 自带）
           - Windows 版仅支持远程连接（SSH / TLS / TCP）；所有 Windows 包未签名，首次运行 SmartScreen 会提示保留
