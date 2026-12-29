@@ -146,6 +146,8 @@ export interface RegistryProfile {
   secret_backend: string;
   /** 测试连接时跳过 TLS 证书校验（自签名证书用） */
   skip_tls_verify: boolean;
+  /** 推送目标默认命名空间（可空）：推送弹窗预填仓库名（namespace/repo 前缀）用 */
+  default_namespace: string;
   /** 创建时间（unix 秒） */
   created_at: number;
 }
@@ -159,6 +161,8 @@ export interface RegistrySpec {
   username: string;
   password: string;
   skip_tls_verify: boolean;
+  /** 推送目标默认命名空间（可空；旧调用缺省时后端按空串处理） */
+  default_namespace?: string;
 }
 
 /** 后端 test_registry 返回 */

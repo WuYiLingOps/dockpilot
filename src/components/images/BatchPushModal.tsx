@@ -6,6 +6,7 @@ import { useT } from "../../lib/i18n";
 import { useRegistries } from "../../lib/registries";
 import { shortId } from "../../lib/format";
 import type { ImageDto } from "../../types/docker";
+import { withDefaultNamespace } from "../../pages/images/shared";
 import { Button, Modal, Select, Spinner } from "../ui";
 
 /** 单个镜像的推送目标与运行状态 */
@@ -72,6 +73,22 @@ export function BatchPushModal({
       prev && registries.some((r) => r.id === prev) ? prev : registries[0].id,
     );
   }, [registries]);
+
+  // 切换凭据时按该凭据的默认命名空间重预填各行仓库名（namespace/repo）；已手动编辑的行不覆盖
+  useEffect(() => {
+    if (!registryId) return;
+    const ns = registries?.find((r) => r.id === registryId)?.default_namespace;
+    if (!ns) return;
+    setRows((prev) =>
+      prev.map((row) => {
+        const suggested = suggestPushTarget(row.source).repository;
+        // 仅覆盖仍为推导值（未手动编辑）的行
+        if (row.repository !== suggested) return row;
+        return { ...row, repository: withDefaultNamespace(suggested, ns) };
+      }),
+    );
+    // registries 加载完成的变化也参与（ns 从 undefined → 值）
+  }, [registryId, registries]);
 
   const patchRow = (i: number, part: Partial<PushRow>) =>
     setRows((prev) => prev.map((r, j) => (j === i ? { ...r, ...part } : r)));

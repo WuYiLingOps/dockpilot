@@ -551,6 +551,8 @@ export const en: Record<MsgKey, string> = {
   "img.pullDone": "Image pulled",
   "img.pullTitle": "Pull image",
   "img.pulling": "Pulling…",
+  "img.pullingWithPercent": "Pulling {percent}%",
+  "img.pullMoreLayers": "{n} more layers…",
   "img.startPull": "Pull",
   "img.pullPlaceholder": "e.g. nginx:latest or redis:7-alpine",
   "img.usingCredential": 'Will pull using credential "{name}" ({registry})',
@@ -1143,6 +1145,10 @@ export const en: Record<MsgKey, string> = {
     "Harbor: use a regular account or a robot account (robot$project+name) with push permission on the target project, which must already exist; tick skip TLS verification below for self-signed certificates.",
   "reg.kindHelpGeneric":
     "Any Docker Registry v2 compatible registry (Distribution, Nexus, Quay etc.); you can also enter docker.io (automatically routed to the registry-1 endpoint) or official v2 registries like ghcr.io and quay.io.",
+  "reg.defaultNamespace": "Default namespace (optional)",
+  "reg.defaultNamespacePh": "e.g. myteam",
+  "reg.defaultNamespaceHint":
+    "Pre-fills the repository field as \"namespace/repo\" when pushing; you can still edit it freely in the push dialog",
   "reg.skipTls":
     "Skip TLS certificate verification when testing (for self-signed certificates; affects testing only, not pushing)",
   "reg.credentialValid": "Credential valid",

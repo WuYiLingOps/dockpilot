@@ -100,8 +100,10 @@ jobs:
             exit 1;
           }
 
-      # 按模板生成 Release 说明（版本 / Commit / 构建时间 / 自上个 tag 以来的提交列表），
-      # 多行内容经定界符写入 $GITHUB_OUTPUT，供 tauri-action 的 releaseBody 引用
+      # 按模板生成 Release 说明（版本 / Commit / 构建时间 / CHANGELOG 当前版本小节），
+      # 多行内容经定界符写入 $GITHUB_OUTPUT，供 tauri-action 的 releaseBody 引用。
+      # 更新内容取自 CHANGELOG.md 对应版本小节（### 新增 / ### 修复 / ### 变更 的分类描述，
+      # 与仓库更新日志一致），而非 commit 列表；小节缺失时回退到提交列表兜底
       - name: 生成 Release 说明
         id: notes
         if: startsWith(github.ref, 'refs/tags/v')
@@ -110,11 +112,18 @@ jobs:
           VERSION: ${{ github.ref_name }}
           ANDROID_SIGNING_NOTE: ${{ env.ANDROID_RELEASE_SIGNING_READY == 'true' && '已用发布密钥签名' || '未配置发布签名，使用 debug 签名，升级安装需先卸载旧版' }}
         run: |
-          PREV_TAG=$(git describe --tags --abbrev=0 "${VERSION}^" 2>/dev/null || true)
-          if [ -n "$PREV_TAG" ]; then
-            COMMITS=$(git log --pretty=format:"- %h %s" "${PREV_TAG}..${GITHUB_SHA}")
-          else
-            COMMITS="- 首个发布版本"
+          V="${VERSION#v}"
+          # 提取 CHANGELOG.md 中当前版本小节：从 `## [x.y.z]` 行到下一个 `## [` 标题，
+          # 去掉首尾的版本标题行后即为正文（### 新增 / ### 修复 / ### 变更 …）
+          CHANGELOG_SECTION=$(sed -n "/^## \[${V}\]/,/^## \[/p" CHANGELOG.md | sed '1d;$d' | sed -e '/./,$!d' | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}')
+          if [ -z "${CHANGELOG_SECTION// }" ]; then
+            echo "::warning::CHANGELOG.md 中未找到 [${V}] 小节，Release 说明回退为提交列表"
+            PREV_TAG=$(git describe --tags --abbrev=0 "${VERSION}^" 2>/dev/null || true)
+            if [ -n "$PREV_TAG" ]; then
+              CHANGELOG_SECTION=$(git log --pretty=format:"- %h %s" "${PREV_TAG}..${GITHUB_SHA}")
+            else
+              CHANGELOG_SECTION="- 首个发布版本"
+            fi
           fi
           cat > release_notes.md <<EOF
           ## 🎉 DockPilot ${VERSION} 发布
@@ -124,15 +133,24 @@ jobs:
           - **Commit**: ${GITHUB_SHA:0:7}
           - **构建时间**: $(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
-          ### 📦 安装包
-          - Ubuntu 22.04 / 24.04 的 deb 安装包见下方 Assets
-          - Windows 10/11 的 NSIS 安装包（DockPilot_x64-setup.exe）见下方 Assets
-          - Windows 便携版（DockPilot_x64_portable.exe）免安装：下载后放到任意目录双击即用，删除即卸载，与安装版共用同一份配置数据；需系统已有 WebView2 运行时（Windows 11 自带）
-          - Windows 版仅支持远程连接（SSH / TLS / TCP）；所有 Windows 包未签名，首次运行 SmartScreen 会提示保留
-          - Android 手机版（DockPilot_*_android_arm64.apk，arm64-v8a，Android 8.0+）仅支持远程连接（SSH / TLS / TCP）；安装时允许未知来源即可（${ANDROID_SIGNING_NOTE}）
-
           ### 📝 更新内容
-          ${COMMITS}
+
+          ${CHANGELOG_SECTION}
+
+          ### 📦 安装包
+
+          | 平台 | 包 |
+          | ---- | ---- |
+          | Windows 10/11 (x64) | \`${VERSION#v}_x64-setup.exe\`（安装版） 、 \`${VERSION#v}_x64_portable.exe\`（便携版） |
+          | Linux (x64) | \`${VERSION#v}_amd64.deb\` |
+          | Android 8.0+ (arm64) | \`${VERSION#v}_android_arm64.apk\` |
+
+          - 便携版免安装：放到任意目录双击即用，删除即卸载，与安装版共用同一份配置数据；需系统已有 WebView2 运行时（Windows 11 自带）
+          - Windows 版仅支持远程连接（SSH / TLS / TCP）；所有 Windows 包未签名，首次运行 SmartScreen 会提示保留
+          - Android 手机版仅支持远程连接（SSH / TLS / TCP）；安装时允许未知来源即可（${ANDROID_SIGNING_NOTE}）
+          - 全部附件见下方 Assets
+
+          完整更新日志见 [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md)
           EOF
           {
             echo 'body<<NOTES_EOF'

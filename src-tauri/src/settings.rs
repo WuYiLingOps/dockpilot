@@ -93,6 +93,9 @@ pub struct RegistryProfile {
     /// 测试连接时跳过 TLS 证书校验（自签名 Harbor 用；仅作用于应用侧探测，
     /// 推送侧证书校验由 Docker daemon 决定）
     pub skip_tls_verify: bool,
+    /// 推送目标默认命名空间（可空）：阿里云/Harbor 的 `namespace/repo` 前缀，
+    /// 推送弹窗预填仓库名用；空 = 不预填
+    pub default_namespace: String,
     /// 创建时间（unix 秒）
     pub created_at: i64,
 }
@@ -460,6 +463,12 @@ pub fn sanitize_for(mut s: AppSettings, platform: Platform) -> AppSettings {
         }
         r.registry = normalize_registry_host(&r.registry);
         r.username = r.username.trim().to_string();
+        // 默认命名空间：去首尾空白与斜杠（存纯命名空间，拼接时统一加 /）
+        r.default_namespace = r
+            .default_namespace
+            .trim()
+            .trim_matches('/')
+            .to_string();
         if SecretBackend::parse(&r.secret_backend).is_none() {
             // Android 无钥匙串，凭据固定走加密文件后端；桌面默认钥匙串
             r.secret_backend = match platform {

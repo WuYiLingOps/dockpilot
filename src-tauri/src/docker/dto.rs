@@ -462,6 +462,10 @@ pub struct PullProgress {
     pub status: Option<String>,
     pub id: Option<String>,
     pub progress: Option<String>,
+    /// 该层字节进度（引擎对 Downloading/Extracting 等状态提供 current/total；其余状态为 None）。
+    /// 与 bollard ProgressDetail 一致用 i64（引擎字段为有符号整型）
+    pub current: Option<i64>,
+    pub total: Option<i64>,
     pub error: Option<String>,
     /// 取消哨兵：取消以稳定布尔表达，前端不比较 error 文案（error 随界面语言本地化）
     pub cancelled: bool,

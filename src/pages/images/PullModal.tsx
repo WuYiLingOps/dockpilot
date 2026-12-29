@@ -1,19 +1,33 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { CheckCircle2, XCircle } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useT } from "../../lib/i18n";
 import { api } from "../../lib/api";
+import { formatBytes } from "../../lib/format";
 import { useRegistries } from "../../lib/registries";
-import { refRegistryDomain, resolvePullCredential } from "./shared";
-import { Button, Input, Modal } from "../../components/ui";
+import {
+  foldPullProgress,
+  initPullSummary,
+  pullLayerRows,
+  pullSummaryPercent,
+  refRegistryDomain,
+  resolvePullCredential,
+} from "./shared";
+import type { PullSummary } from "./shared";
+import { Button, Input, Modal, Spinner } from "../../components/ui";
 
 export function PullModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
   const qc = useQueryClient();
   const [image, setImage] = useState("");
-  const [lines, setLines] = useState<string[]>([]);
   const [running, setRunning] = useState(false);
-  const boxRef = useRef<HTMLDivElement>(null);
+  const [summary, setSummary] = useState<PullSummary | null>(null);
+  const [result, setResult] = useState<"ok" | "error" | "cancelled" | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // 聚合状态放 ref 原地归并（每层/每字节事件都 setState 会造成无谓重渲染），
+  // 快照 state 仅用于触发渲染
+  const summaryRef = useRef<PullSummary | null>(null);
   const cancelRef = useRef<(() => void) | null>(null);
 
   const { data: registries } = useRegistries();
@@ -22,27 +36,45 @@ export function PullModal({ open, onClose }: { open: boolean; onClose: () => voi
   const credential = registries && name ? resolvePullCredential(name, registries) : null;
   const domain = name ? refRegistryDomain(name) : null;
 
+  const percent = summary ? pullSummaryPercent(summary) : null;
+  // 拉取中且尚无字节数（等待 manifest / 校验阶段）：转圈 + 状态文案，避免"卡死"观感
+  const indeterminate = running && percent == null;
+
+  // 层摘要：下载/解压中的层排前，最多 4 条，其余折叠为计数
+  const { rows: layerRows, hidden: hiddenLayers } = useMemo(
+    () => (summary ? pullLayerRows(summary) : { rows: [], hidden: 0 }),
+    [summary],
+  );
+
+  useEffect(() => () => cancelRef.current?.(), []);
+
   const start = () => {
-    const name = image.trim();
-    if (!name || running) return;
+    const ref = image.trim();
+    if (!ref || running) return;
     setRunning(true);
-    setLines([t("img.pullingStart", { name })]);
-    cancelRef.current = api.pullImage(name, (p) => {
-      setLines((prev) => {
-        const text = p.error
-          ? `✗ ${p.error}`
-          : [p.id, p.status, p.progress].filter(Boolean).join(" ");
-        if (!text) return prev;
-        const next = [...prev, text];
-        return next.length > 300 ? next.slice(next.length - 300) : next;
-      });
+    setResult(null);
+    setErrorMsg(null);
+    const s = initPullSummary();
+    summaryRef.current = s;
+    setSummary({ ...s, layers: new Map(s.layers) });
+    cancelRef.current = api.pullImage(ref, (p) => {
+      const cur = summaryRef.current;
+      if (cur && foldPullProgress(cur, p)) {
+        // 快照触发重渲染（Map 原地更新，React 需新对象感知变化）
+        setSummary({ ...cur, layers: new Map(cur.layers) });
+      }
       if (p.done) {
         setRunning(false);
+        cancelRef.current = null;
         if (p.cancelled) {
+          setResult("cancelled");
           toast.info(t("img.pullCancelled"));
         } else if (p.error) {
+          setResult("error");
+          setErrorMsg(p.error);
           toast.error(t("img.pullFailed", { err: p.error }));
         } else {
+          setResult("ok");
           toast.success(t("img.pullDone"));
           void qc.invalidateQueries({ queryKey: ["images"] });
           void qc.invalidateQueries({ queryKey: ["dockerInfo"] });
@@ -51,19 +83,39 @@ export function PullModal({ open, onClose }: { open: boolean; onClose: () => voi
     });
   };
 
+  const cancel = () => {
+    cancelRef.current?.();
+    cancelRef.current = null;
+  };
+
   const close = () => {
     if (running) cancelRef.current?.();
     cancelRef.current = null;
     setRunning(false);
-    setLines([]);
+    setSummary(null);
+    setResult(null);
+    setErrorMsg(null);
     setImage("");
     onClose();
   };
 
-  const onScroll = () => {
-    const el = boxRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  };
+  const statusLine = summary?.lastStatus ?? (running ? t("img.pullingStart", { name }) : null);
+
+  const resultIcon =
+    result === "error" ? (
+      <XCircle size={16} className="shrink-0 text-err" />
+    ) : result === "cancelled" ? (
+      <XCircle size={16} className="shrink-0 text-fg3" />
+    ) : (
+      <CheckCircle2 size={16} className="shrink-0 text-ok" />
+    );
+
+  const resultLabel =
+    result === "ok"
+      ? t("img.pullDone")
+      : result === "error"
+        ? t("img.pullFailed", { err: errorMsg ?? "" })
+        : t("img.pullCancelled");
 
   return (
     <Modal
@@ -75,9 +127,16 @@ export function PullModal({ open, onClose }: { open: boolean; onClose: () => voi
           <Button variant="outline" onClick={close}>
             {t("common.close")}
           </Button>
-          <Button variant="primary" disabled={running || !image.trim()} onClick={start}>
-            {running ? t("img.pulling") : t("img.startPull")}
-          </Button>
+          {running ? (
+            <Button variant="outline" onClick={cancel} className="gap-1.5">
+              <Spinner className="h-3 w-3" />
+              {t("common.cancel")}
+            </Button>
+          ) : (
+            <Button variant="primary" disabled={!image.trim()} onClick={start}>
+              {t("img.startPull")}
+            </Button>
+          )}
         </>
       }
     >
@@ -98,17 +157,101 @@ export function PullModal({ open, onClose }: { open: boolean; onClose: () => voi
               t("img.privateRepoHint", { domain: domain ?? "" })}
         </div>
       )}
-      {lines.length > 0 && (
-        <div
-          ref={boxRef}
-          onScroll={onScroll}
-          className="mt-3 h-44 overflow-auto rounded-ctl border border-edge bg-panel2 p-2.5 font-mono text-[11px] leading-4 text-fg2"
-        >
-          {lines.map((l, i) => (
-            <div key={i} className="whitespace-pre-wrap break-all">
-              {l}
+
+      {(running || result || summary) && (
+        <div className="mt-3 rounded-ctl border border-edge bg-panel2 p-3">
+          {/* 主进度区：确定进度显示百分比 + 字节数；未确定显示转圈 + 最新状态 */}
+          <div className="flex items-center gap-2.5">
+            {running ? (
+              <Spinner className="h-4 w-4 shrink-0" color="border-accent" />
+            ) : (
+              resultIcon
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <span
+                  className={
+                    "truncate text-[12px] font-medium " +
+                    (result === "error" ? "text-err" : "text-fg")
+                  }
+                >
+                  {running
+                    ? indeterminate
+                      ? t("img.pulling")
+                      : t("img.pullingWithPercent", { percent: percent ?? 0 })
+                    : result
+                      ? resultLabel
+                      : ""}
+                </span>
+                {percent != null && running && (
+                  <span className="shrink-0 font-mono text-[11px] text-fg3">
+                    {formatBytes(summary?.current ?? 0)} / {formatBytes(summary?.total ?? 0)}
+                  </span>
+                )}
+              </div>
+              {statusLine && running && (
+                <div className="mt-0.5 truncate font-mono text-[11px] text-fg3">{statusLine}</div>
+              )}
             </div>
-          ))}
+          </div>
+
+          {/* 进度条：运行中跟踪字节进度（未确定阶段 8% 缓动占位）；结束后按结果定格 */}
+          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-edge">
+            <div
+              className={
+                "h-full rounded-full transition-[width] duration-300 " +
+                (result === "error" || result === "cancelled" ? "bg-fg3/40" : "bg-accent")
+              }
+              style={{
+                width:
+                  result === "ok"
+                    ? "100%"
+                    : running && percent != null
+                      ? `${percent}%`
+                      : running
+                        ? "8%"
+                        : "100%",
+              }}
+            />
+          </div>
+
+          {/* 活跃层摘要：下载/解压中的层排前，替代原日志刷屏 */}
+          {running && layerRows.length > 0 && (
+            <div className="mt-2.5 space-y-1 border-t border-edge pt-2.5">
+              {layerRows.map((l) => {
+                const pct = l.total > 0 ? Math.min(100, Math.round((l.current / l.total) * 100)) : null;
+                return (
+                  <div key={l.id} className="flex items-center gap-2 font-mono text-[11px]">
+                    <span className="w-14 shrink-0 truncate text-fg3" title={l.id}>
+                      {l.id}
+                    </span>
+                    <span className="w-20 shrink-0 truncate text-fg2">{l.status}</span>
+                    <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-edge">
+                      <div
+                        className="h-full rounded-full bg-accent/70 transition-[width] duration-300"
+                        style={{ width: pct != null ? `${pct}%` : "8%" }}
+                      />
+                    </div>
+                    <span className="w-24 shrink-0 text-right text-fg3">
+                      {pct != null ? `${formatBytes(l.current)} / ${formatBytes(l.total)}` : ""}
+                    </span>
+                  </div>
+                );
+              })}
+              {hiddenLayers > 0 && (
+                <div className="text-[11px] text-fg3">
+                  {t("img.pullMoreLayers", { n: hiddenLayers })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 失败详情（含后端附加的可操作提示） */}
+          {result === "error" && errorMsg && (
+            <div className="mt-2.5 break-all border-t border-edge pt-2.5 font-mono text-[11px] leading-4 text-err">
+              {errorMsg}
+            </div>
+          )}
         </div>
       )}
     </Modal>

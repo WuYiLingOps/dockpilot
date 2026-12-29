@@ -8,7 +8,7 @@ import { useRegistries, useSaveRegistry } from "../../lib/registries";
 import { shortId } from "../../lib/format";
 import type { ImageDto } from "../../types/docker";
 import { Button, Input, Modal, Select, Spinner } from "../../components/ui";
-import { suggestPushTarget } from "./shared";
+import { suggestPushTarget, withDefaultNamespace } from "./shared";
 
 /** 推送镜像到 registry：选凭据 → 填目标仓库/标签 → 自动打标签并推送（进度流式展示） */
 export function PushModal({ img, onClose }: { img: ImageDto; onClose: () => void }) {
@@ -51,6 +51,21 @@ export function PushModal({ img, onClose }: { img: ImageDto; onClose: () => void
       prev && registries.some((r) => r.id === prev) ? prev : registries[0].id,
     );
   }, [registries]);
+
+  // 切换凭据时按该凭据的默认命名空间预填仓库名（namespace/repo）；用户仍可自由编辑
+  useEffect(() => {
+    setRepository((prev) => {
+      const suggested = withDefaultNamespace(suggest.repository, selected?.default_namespace);
+      // 用户已手动改过（不等于任一预填值）→ 尊重不覆盖
+      const prevSuggested = [
+        withDefaultNamespace(suggest.repository, ""),
+        withDefaultNamespace(suggest.repository, selected?.default_namespace),
+      ];
+      return prevSuggested.includes(prev) ? suggested : prev;
+    });
+    // suggest 随镜像固定；仅凭据变化时重算
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [registryId]);
 
   const saveQuick = async () => {
     if (!quickDraft.registry.trim() || !quickDraft.username.trim() || !quickDraft.password || quickSaving) {

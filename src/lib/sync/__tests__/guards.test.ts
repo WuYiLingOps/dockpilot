@@ -29,6 +29,7 @@ const regs = (n: number): RegistryProfile[] =>
     username: "u",
     secret_backend: "",
     skip_tls_verify: false,
+    default_namespace: "",
     created_at: 0,
   }));
 

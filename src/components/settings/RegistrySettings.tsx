@@ -51,6 +51,7 @@ interface Draft {
   username: string;
   password: string;
   skip_tls_verify: boolean;
+  default_namespace: string;
 }
 
 type TestState =
@@ -73,6 +74,7 @@ function emptyDraft(kind: RegistryKind = "aliyun"): Draft {
     username: "",
     password: "",
     skip_tls_verify: false,
+    default_namespace: "",
   };
 }
 
@@ -85,6 +87,7 @@ function draftFromProfile(p: RegistryProfile): Draft {
     username: p.username,
     password: "",
     skip_tls_verify: p.skip_tls_verify,
+    default_namespace: p.default_namespace ?? "",
   };
 }
 
@@ -130,6 +133,7 @@ export function RegistrySettings() {
         username: draft.username,
         password: draft.password,
         skip_tls_verify: draft.skip_tls_verify,
+        default_namespace: draft.default_namespace,
       });
       setDraft(null);
     } catch {
@@ -202,6 +206,7 @@ export function RegistrySettings() {
                   </div>
                   <div className="truncate font-mono text-[11px] text-fg3" title={`${r.username}@${r.registry}`}>
                     {r.username}@{r.registry}
+                    {r.default_namespace ? ` · ${r.default_namespace}` : ""}
                   </div>
                 </div>
                 <Badge tone={meta.tone}>{registryKindLabel(r.kind)}</Badge>
@@ -358,6 +363,21 @@ export function RegistrySettings() {
                 />
               </label>
             </div>
+
+            <label className="block min-w-0">
+              <span className="mb-1 block text-[12px] text-fg3">{t("reg.defaultNamespace")}</span>
+              <Input
+                value={draft.default_namespace}
+                onChange={(e) => setDraft({ ...draft, default_namespace: e.target.value })}
+                placeholder={t("reg.defaultNamespacePh")}
+                className="w-full font-mono"
+                spellCheck={false}
+                autoComplete="off"
+              />
+              <span className="mt-1 block text-[11px] leading-4 text-fg3">
+                {t("reg.defaultNamespaceHint")}
+              </span>
+            </label>
 
             <div className="rounded-ctl border border-edge bg-panel2 p-2.5 text-[11px] leading-4 text-fg3">
               {draft.kind === "aliyun" && t("reg.kindHelpAliyun")}

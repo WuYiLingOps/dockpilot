@@ -536,6 +536,8 @@ export const zh = {
   "img.pullDone": "镜像拉取完成",
   "img.pullTitle": "拉取镜像",
   "img.pulling": "拉取中…",
+  "img.pullingWithPercent": "拉取中 {percent}%",
+  "img.pullMoreLayers": "还有 {n} 层…",
   "img.startPull": "开始拉取",
   "img.pullPlaceholder": "例如 nginx:latest 或 redis:7-alpine",
   "img.usingCredential": "将自动使用凭据「{name}」（{registry}）拉取",
@@ -1080,6 +1082,10 @@ export const zh = {
     "Harbor：可用普通账号或机器人账户（robot$项目+名称），账号需对目标项目有推送权限且项目已存在；自签名证书时勾选下方跳过校验以便测试。",
   "reg.kindHelpGeneric":
     "任何 Docker Registry v2 兼容仓库（Distribution、Nexus、Quay 等），也可填官方源别名 docker.io（自动走 registry-1 端点）或 ghcr.io、quay.io 等官方 v2 源。",
+  "reg.defaultNamespace": "默认命名空间（可选）",
+  "reg.defaultNamespacePh": "例如 myteam",
+  "reg.defaultNamespaceHint":
+    "推送镜像时仓库名预填为「命名空间/仓库名」，推送弹窗内仍可自由修改",
   "reg.skipTls": "测试连接时跳过 TLS 证书校验（自签名证书用，仅作用于测试，不影响推送）",
   "reg.credentialValid": "凭据有效",
   "reg.viaHttp": "经 HTTP 访问",

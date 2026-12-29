@@ -31,7 +31,7 @@ const localSettings = (): AppSettings => ({
   debug_logging: false,
   log_retention_days: 14,
   registries: [
-    { id: "r1", name: "本机仓库", kind: "harbor", registry: "harbor.local", username: "u", secret_backend: "file", skip_tls_verify: false, created_at: 1 },
+    { id: "r1", name: "本机仓库", kind: "harbor", registry: "harbor.local", username: "u", secret_backend: "file", skip_tls_verify: false, default_namespace: "", created_at: 1 },
   ],
   compose_projects: [],
   compose_scan_dirs: [],
@@ -66,7 +66,7 @@ describe("载荷映射", () => {
     ];
     incoming.registries = [
       ...incoming.registries,
-      { id: "r2", name: "云端新增仓库", kind: "aliyun", registry: "acr.aliyun.com", username: "u2", secret_backend: "keyring", skip_tls_verify: false, created_at: 2 },
+      { id: "r2", name: "云端新增仓库", kind: "aliyun", registry: "acr.aliyun.com", username: "u2", secret_backend: "keyring", skip_tls_verify: false, default_namespace: "", created_at: 2 },
     ];
 
     const next = applySyncPayload(settings, incoming);

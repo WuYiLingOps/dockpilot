@@ -217,6 +217,9 @@ export interface PullProgress {
   status: string | null;
   id: string | null;
   progress: string | null;
+  /** 该层字节进度（Downloading/Extracting 等状态时引擎提供；其余为 null） */
+  current: number | null;
+  total: number | null;
   error: string | null;
   /** 取消哨兵：取消以稳定布尔表达，不比较 error 文案 */
   cancelled: boolean;

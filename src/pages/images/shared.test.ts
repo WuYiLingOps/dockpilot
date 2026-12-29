@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   defaultExportName,
+  foldPullProgress,
+  initPullSummary,
+  pullLayerRows,
+  pullSummaryPercent,
   refRegistryDomain,
   resolvePullCredential,
   suggestPushTarget,
+  withDefaultNamespace,
 } from "./shared";
-import type { ImageDto } from "../../types/docker";
+import type { ImageDto, PullProgress } from "../../types/docker";
 import type { RegistryProfile } from "../../types/settings";
 
 function img(id: string, tags: string[]): ImageDto {
@@ -120,5 +125,128 @@ describe("resolvePullCredential", () => {
   it("无匹配凭据时返回 null（匿名拉取）", () => {
     expect(resolvePullCredential("quay.io/foo/bar", registries)).toBeNull();
     expect(resolvePullCredential("nginx", [])).toBeNull();
+  });
+});
+
+describe("foldPullProgress / pullSummaryPercent / pullLayerRows", () => {
+  const ev = (p: Partial<PullProgress>): PullProgress => ({
+    status: null,
+    id: null,
+    progress: null,
+    current: null,
+    total: null,
+    error: null,
+    cancelled: false,
+    done: false,
+    ...p,
+  });
+
+  it("各层字节进度聚合求和，百分比按总字节计算", () => {
+    const s = initPullSummary();
+    foldPullProgress(s, ev({ id: "a", status: "Downloading", current: 100, total: 200 }));
+    foldPullProgress(s, ev({ id: "b", status: "Downloading", current: 50, total: 100 }));
+    expect(s.current).toBe(150);
+    expect(s.total).toBe(300);
+    expect(pullSummaryPercent(s)).toBe(50);
+  });
+
+  it("同层重复事件按增量累加（current 前进而非覆盖）", () => {
+    const s = initPullSummary();
+    foldPullProgress(s, ev({ id: "a", status: "Downloading", current: 100, total: 200 }));
+    foldPullProgress(s, ev({ id: "a", status: "Downloading", current: 180, total: 200 }));
+    expect(s.current).toBe(180);
+    expect(s.total).toBe(200);
+    expect(pullSummaryPercent(s)).toBe(90);
+  });
+
+  it("引擎换阶段（Extracting）从 0 重新计数时覆盖该层累计值", () => {
+    const s = initPullSummary();
+    foldPullProgress(s, ev({ id: "a", status: "Downloading", current: 200, total: 200 }));
+    foldPullProgress(s, ev({ id: "a", status: "Extracting", current: 40, total: 200 }));
+    expect(s.current).toBe(40);
+    expect(s.total).toBe(200);
+    expect(s.layers.get("a")?.status).toBe("Extracting");
+  });
+
+  it("无字节事件只刷新层状态文案，不污染字节数", () => {
+    const s = initPullSummary();
+    foldPullProgress(s, ev({ id: "a", status: "Pulling fs layer" }));
+    expect(s.layers.get("a")).toEqual({ status: "Pulling fs layer", current: 0, total: 0 });
+    expect(pullSummaryPercent(s)).toBeNull();
+    // 重复状态不视为变化
+    expect(foldPullProgress(s, ev({ id: "a", status: "Pulling fs layer" }))).toBe(false);
+    // 已有字节后状态刷新保留字节累计
+    foldPullProgress(s, ev({ id: "a", status: "Downloading", current: 100, total: 200 }));
+    foldPullProgress(s, ev({ id: "a", status: "Download complete" }));
+    expect(s.layers.get("a")).toEqual({ status: "Download complete", current: 100, total: 200 });
+    expect(s.current).toBe(100);
+  });
+
+  it("无 id 的整体消息进 lastStatus，重复不刷新", () => {
+    const s = initPullSummary();
+    expect(foldPullProgress(s, ev({ status: "Downloaded newer image for nginx:latest" }))).toBe(true);
+    expect(s.lastStatus).toBe("Downloaded newer image for nginx:latest");
+    expect(foldPullProgress(s, ev({ status: "Downloaded newer image for nginx:latest" }))).toBe(false);
+  });
+
+  it("total<=0 的字节事件不进字节数（避免除零与假进度），仅按状态行处理", () => {
+    const s = initPullSummary();
+    foldPullProgress(s, ev({ id: "a", status: "Downloading", current: 0, total: 0 }));
+    expect(pullSummaryPercent(s)).toBeNull();
+    expect(s.current).toBe(0);
+    expect(s.total).toBe(0);
+    // 层占位已建立（状态文案可见），但无字节
+    expect(s.layers.get("a")).toEqual({ status: "Downloading", current: 0, total: 0 });
+  });
+
+  it("pullLayerRows 进行中的层排前且限量，其余折叠计数", () => {
+    const s = initPullSummary();
+    for (let i = 0; i < 6; i++) {
+      // 第 0、2、4 层完成，1、3、5 层进行中
+      const cur = i % 2 === 0 ? 100 : 50;
+      foldPullProgress(s, ev({ id: `layer-${i}`, status: "Downloading", current: cur, total: 100 }));
+    }
+    const { rows, hidden } = pullLayerRows(s, 4);
+    // 进行中的 3 层排前，再补 1 条已完成层
+    expect(rows.map((r) => r.id)).toEqual(["layer-1", "layer-3", "layer-5", "layer-0"]);
+    expect(hidden).toBe(2);
+    expect(rows[0].current).toBe(50);
+  });
+
+  it("层摘要行数 ≤ limit 时 hidden 为 0", () => {
+    const s = initPullSummary();
+    foldPullProgress(s, ev({ id: "a", status: "Downloading", current: 1, total: 2 }));
+    const { rows, hidden } = pullLayerRows(s);
+    expect(rows).toHaveLength(1);
+    expect(hidden).toBe(0);
+  });
+});
+
+describe("withDefaultNamespace", () => {
+  it("命名空间为空时原样返回", () => {
+    expect(withDefaultNamespace("node", "")).toBe("node");
+    expect(withDefaultNamespace("node", null)).toBe("node");
+    expect(withDefaultNamespace("node", "  ")).toBe("node");
+  });
+
+  it("拼为 namespace/repo 前缀", () => {
+    expect(withDefaultNamespace("node", "wylhub")).toBe("wylhub/node");
+    expect(withDefaultNamespace("team/app", "wylhub")).toBe("wylhub/team/app");
+  });
+
+  it("仓库名已带该前缀时不重复拼接", () => {
+    expect(withDefaultNamespace("wylhub/node", "wylhub")).toBe("wylhub/node");
+    expect(withDefaultNamespace("wylhub", "wylhub")).toBe("wylhub");
+    expect(withDefaultNamespace("wylhub/team/app", "wylhub")).toBe("wylhub/team/app");
+  });
+
+  it("命名空间首尾斜杠与空白先清理", () => {
+    expect(withDefaultNamespace("node", "/wylhub/")).toBe("wylhub/node");
+    expect(withDefaultNamespace("node", " wylhub ")).toBe("wylhub/node");
+  });
+
+  it("仓库名为空时返回命名空间本身", () => {
+    expect(withDefaultNamespace("", "wylhub")).toBe("wylhub");
+    expect(withDefaultNamespace("  ", "wylhub")).toBe("wylhub");
   });
 });

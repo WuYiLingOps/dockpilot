@@ -39,6 +39,8 @@ pub struct RegistryDto {
     pub secret_backend: String,
     /// 测试连接时跳过 TLS 证书校验（自签名 Harbor 用）
     pub skip_tls_verify: bool,
+    /// 推送目标默认命名空间（可空；推送弹窗预填仓库名用）
+    pub default_namespace: String,
     pub created_at: i64,
 }
 
@@ -52,6 +54,7 @@ impl From<&RegistryProfile> for RegistryDto {
             username: p.username.clone(),
             secret_backend: p.secret_backend.clone(),
             skip_tls_verify: p.skip_tls_verify,
+            default_namespace: p.default_namespace.clone(),
             created_at: p.created_at,
         }
     }
@@ -71,6 +74,9 @@ pub struct RegistrySpec {
     pub password: Option<String>,
     #[serde(default)]
     pub skip_tls_verify: bool,
+    /// 推送目标默认命名空间（可空；serde default 兼容旧前端调用）
+    #[serde(default)]
+    pub default_namespace: String,
 }
 
 /// 测试连接结果（同 ConnectionTestResult 风格：结构化返回而非抛错）
@@ -161,6 +167,12 @@ pub async fn save_registry(app: tauri::AppHandle, spec: RegistrySpec) -> CmdResu
     profile.registry = registry;
     profile.username = username;
     profile.skip_tls_verify = spec.skip_tls_verify;
+    // 默认命名空间：去首尾空白与斜杠（与 sanitize 同规则）
+    profile.default_namespace = spec
+        .default_namespace
+        .trim()
+        .trim_matches('/')
+        .to_string();
 
     // 密码：非空才写入密钥库；新建必须提供
     let password = spec.password.unwrap_or_default();
