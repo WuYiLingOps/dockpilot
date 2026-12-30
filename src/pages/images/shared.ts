@@ -29,14 +29,17 @@ export function suggestPushTarget(reference: string): { repository: string; tag:
   return { repository: repository || repo, tag: t || "latest" };
 }
 
-/** 推送目标预填：凭据默认命名空间 + 推导出的仓库名（`ns/repo`）。
- * 命名空间为空 → 原样返回；仓库名已带该前缀（或以它开头）→ 不重复拼接 */
+/** 推送目标预填：凭据默认命名空间 + 仓库名（`ns/repo`）。
+ * 仓库名自带命名空间时（如源镜像 `wangxiaochun/kuboard`）替换为默认命名空间（`wylhub/kuboard`）——
+ * 跨 registry 推送时源命名空间通常属于源账号，默认命名空间才是推送账号的目标空间；
+ * 无默认命名空间 → 原样返回；多级路径（Harbor `project/app`）只取最后一段作仓库名 */
 export function withDefaultNamespace(repository: string, namespace: string | null | undefined): string {
   const ns = (namespace ?? "").trim().replace(/^\/+|\/+$/g, "");
   if (!ns) return repository;
-  const repo = repository.trim();
-  if (!repo || repo === ns || repo.startsWith(`${ns}/`)) return repo || ns;
-  return `${ns}/${repo}`;
+  const segments = repository.trim().split("/").filter(Boolean);
+  if (segments.length === 0) return ns;
+  // 末段 = 实际仓库名（kuboard）；前面的段视为源命名空间/项目，整体替换
+  return `${ns}/${segments[segments.length - 1]}`;
 }
 
 const HUB_HOSTS = new Set(["docker.io", "index.docker.io", "registry-1.docker.io"]);

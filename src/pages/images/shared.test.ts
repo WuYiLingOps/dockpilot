@@ -227,22 +227,23 @@ describe("withDefaultNamespace", () => {
     expect(withDefaultNamespace("node", "")).toBe("node");
     expect(withDefaultNamespace("node", null)).toBe("node");
     expect(withDefaultNamespace("node", "  ")).toBe("node");
+    expect(withDefaultNamespace("wangxiaochun/kuboard", "")).toBe("wangxiaochun/kuboard");
   });
 
-  it("拼为 namespace/repo 前缀", () => {
+  it("无命名空间的仓库名直接拼为 namespace/repo", () => {
     expect(withDefaultNamespace("node", "wylhub")).toBe("wylhub/node");
-    expect(withDefaultNamespace("team/app", "wylhub")).toBe("wylhub/team/app");
-  });
-
-  it("仓库名已带该前缀时不重复拼接", () => {
-    expect(withDefaultNamespace("wylhub/node", "wylhub")).toBe("wylhub/node");
-    expect(withDefaultNamespace("wylhub", "wylhub")).toBe("wylhub");
-    expect(withDefaultNamespace("wylhub/team/app", "wylhub")).toBe("wylhub/team/app");
-  });
-
-  it("命名空间首尾斜杠与空白先清理", () => {
-    expect(withDefaultNamespace("node", "/wylhub/")).toBe("wylhub/node");
     expect(withDefaultNamespace("node", " wylhub ")).toBe("wylhub/node");
+    expect(withDefaultNamespace("node", "/wylhub/")).toBe("wylhub/node");
+  });
+
+  it("仓库名自带命名空间时替换为默认命名空间（跨 registry 推送，源空间不属于推送账号）", () => {
+    // 源 registry.cn-beijing.../wangxiaochun/kuboard → 推送目标 wylhub/kuboard
+    expect(withDefaultNamespace("wangxiaochun/kuboard", "wylhub")).toBe("wylhub/kuboard");
+    // Harbor 多级路径（project/app/repo）只保留末段作仓库名
+    expect(withDefaultNamespace("team/app/service", "wylhub")).toBe("wylhub/service");
+    // 源命名空间恰好等于默认命名空间时结果不变
+    expect(withDefaultNamespace("wylhub/node", "wylhub")).toBe("wylhub/node");
+    expect(withDefaultNamespace("wylhub/team/app", "wylhub")).toBe("wylhub/app");
   });
 
   it("仓库名为空时返回命名空间本身", () => {
