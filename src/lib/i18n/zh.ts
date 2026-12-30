@@ -538,6 +538,8 @@ export const zh = {
   "img.pulling": "拉取中…",
   "img.pullingWithPercent": "拉取中 {percent}%",
   "img.pullMoreLayers": "还有 {n} 层…",
+  "img.pullIdleHint": "输入镜像引用后点击「开始拉取」，此处显示实时进度",
+  "img.pullIdleLayer": "—",
   "img.startPull": "开始拉取",
   "img.pullPlaceholder": "例如 nginx:latest 或 redis:7-alpine",
   "img.usingCredential": "将自动使用凭据「{name}」（{registry}）拉取",

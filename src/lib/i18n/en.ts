@@ -553,6 +553,8 @@ export const en: Record<MsgKey, string> = {
   "img.pulling": "Pulling…",
   "img.pullingWithPercent": "Pulling {percent}%",
   "img.pullMoreLayers": "{n} more layers…",
+  "img.pullIdleHint": "Enter an image reference and start pulling to see live progress here",
+  "img.pullIdleLayer": "—",
   "img.startPull": "Pull",
   "img.pullPlaceholder": "e.g. nginx:latest or redis:7-alpine",
   "img.usingCredential": 'Will pull using credential "{name}" ({registry})',

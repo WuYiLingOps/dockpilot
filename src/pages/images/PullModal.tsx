@@ -158,102 +158,128 @@ export function PullModal({ open, onClose }: { open: boolean; onClose: () => voi
         </div>
       )}
 
-      {(running || result || summary) && (
-        <div className="mt-3 rounded-ctl border border-edge bg-panel2 p-3">
-          {/* 主进度区：确定进度显示百分比 + 字节数；未确定显示转圈 + 最新状态 */}
-          <div className="flex items-center gap-2.5">
-            {running ? (
-              <Spinner className="h-4 w-4 shrink-0" color="border-accent" />
-            ) : (
-              resultIcon
-            )}
-            <div className="min-w-0 flex-1">
-              <div className="flex items-baseline justify-between gap-2">
-                <span
-                  className={
-                    "truncate text-[12px] font-medium " +
-                    (result === "error" ? "text-err" : "text-fg")
-                  }
-                >
-                  {running
-                    ? indeterminate
-                      ? t("img.pulling")
-                      : t("img.pullingWithPercent", { percent: percent ?? 0 })
-                    : result
-                      ? resultLabel
-                      : ""}
-                </span>
-                {percent != null && running && (
-                  <span className="shrink-0 font-mono text-[11px] text-fg3">
-                    {formatBytes(summary?.current ?? 0)} / {formatBytes(summary?.total ?? 0)}
+      {/* 进度区常驻（空态占位）：弹窗高度固定，拉取开始/结束不跳动 */}
+      <div className="mt-3 rounded-ctl border border-edge bg-panel2 p-3">
+        {running || result ? (
+          <>
+            {/* 主进度区：确定进度显示百分比 + 字节数；未确定显示转圈 + 最新状态 */}
+            <div className="flex items-center gap-2.5">
+              {running ? (
+                <Spinner className="h-4 w-4 shrink-0" color="border-accent" />
+              ) : (
+                resultIcon
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span
+                    className={
+                      "truncate text-[12px] font-medium " +
+                      (result === "error" ? "text-err" : "text-fg")
+                    }
+                  >
+                    {running
+                      ? indeterminate
+                        ? t("img.pulling")
+                        : t("img.pullingWithPercent", { percent: percent ?? 0 })
+                      : result
+                        ? resultLabel
+                        : ""}
                   </span>
+                  {percent != null && running && (
+                    <span className="shrink-0 font-mono text-[11px] text-fg3">
+                      {formatBytes(summary?.current ?? 0)} / {formatBytes(summary?.total ?? 0)}
+                    </span>
+                  )}
+                </div>
+                {statusLine && running && (
+                  <div className="mt-0.5 truncate font-mono text-[11px] text-fg3">{statusLine}</div>
                 )}
               </div>
-              {statusLine && running && (
-                <div className="mt-0.5 truncate font-mono text-[11px] text-fg3">{statusLine}</div>
-              )}
             </div>
-          </div>
 
-          {/* 进度条：运行中跟踪字节进度（未确定阶段 8% 缓动占位）；结束后按结果定格 */}
-          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-edge">
-            <div
-              className={
-                "h-full rounded-full transition-[width] duration-300 " +
-                (result === "error" || result === "cancelled" ? "bg-fg3/40" : "bg-accent")
-              }
-              style={{
-                width:
-                  result === "ok"
-                    ? "100%"
-                    : running && percent != null
-                      ? `${percent}%`
-                      : running
-                        ? "8%"
-                        : "100%",
-              }}
-            />
-          </div>
+            {/* 进度条：运行中跟踪字节进度（未确定阶段 8% 缓动占位）；结束后按结果定格 */}
+            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-edge">
+              <div
+                className={
+                  "h-full rounded-full transition-[width] duration-300 " +
+                  (result === "error" || result === "cancelled" ? "bg-fg3/40" : "bg-accent")
+                }
+                style={{
+                  width:
+                    result === "ok"
+                      ? "100%"
+                      : running && percent != null
+                        ? `${percent}%`
+                        : running
+                          ? "8%"
+                          : "100%",
+                }}
+              />
+            </div>
 
-          {/* 活跃层摘要：下载/解压中的层排前，替代原日志刷屏 */}
-          {running && layerRows.length > 0 && (
-            <div className="mt-2.5 space-y-1 border-t border-edge pt-2.5">
-              {layerRows.map((l) => {
-                const pct = l.total > 0 ? Math.min(100, Math.round((l.current / l.total) * 100)) : null;
-                return (
-                  <div key={l.id} className="flex items-center gap-2 font-mono text-[11px]">
-                    <span className="w-14 shrink-0 truncate text-fg3" title={l.id}>
-                      {l.id}
-                    </span>
-                    <span className="w-20 shrink-0 truncate text-fg2">{l.status}</span>
-                    <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-edge">
-                      <div
-                        className="h-full rounded-full bg-accent/70 transition-[width] duration-300"
-                        style={{ width: pct != null ? `${pct}%` : "8%" }}
-                      />
+            {/* 活跃层摘要：下载/解压中的层排前，替代原日志刷屏；4 行定高防跳动 */}
+            {running && layerRows.length > 0 && (
+              <div className="mt-2.5 space-y-1 border-t border-edge pt-2.5">
+                {layerRows.map((l) => {
+                  const pct = l.total > 0 ? Math.min(100, Math.round((l.current / l.total) * 100)) : null;
+                  return (
+                    <div key={l.id} className="flex items-center gap-2 font-mono text-[11px]">
+                      <span className="w-14 shrink-0 truncate text-fg3" title={l.id}>
+                        {l.id}
+                      </span>
+                      <span className="w-20 shrink-0 truncate text-fg2">{l.status}</span>
+                      <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-edge">
+                        <div
+                          className="h-full rounded-full bg-accent/70 transition-[width] duration-300"
+                          style={{ width: pct != null ? `${pct}%` : "8%" }}
+                        />
+                      </div>
+                      <span className="w-24 shrink-0 text-right text-fg3">
+                        {pct != null ? `${formatBytes(l.current)} / ${formatBytes(l.total)}` : ""}
+                      </span>
                     </div>
-                    <span className="w-24 shrink-0 text-right text-fg3">
-                      {pct != null ? `${formatBytes(l.current)} / ${formatBytes(l.total)}` : ""}
-                    </span>
+                  );
+                })}
+                {hiddenLayers > 0 && (
+                  <div className="text-[11px] text-fg3">
+                    {t("img.pullMoreLayers", { n: hiddenLayers })}
                   </div>
-                );
-              })}
-              {hiddenLayers > 0 && (
-                <div className="text-[11px] text-fg3">
-                  {t("img.pullMoreLayers", { n: hiddenLayers })}
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
 
-          {/* 失败详情（含后端附加的可操作提示） */}
-          {result === "error" && errorMsg && (
-            <div className="mt-2.5 break-all border-t border-edge pt-2.5 font-mono text-[11px] leading-4 text-err">
-              {errorMsg}
+            {/* 失败详情（含后端附加的可操作提示） */}
+            {result === "error" && errorMsg && (
+              <div className="mt-2.5 break-all border-t border-edge pt-2.5 font-mono text-[11px] leading-4 text-err">
+                {errorMsg}
+              </div>
+            )}
+          </>
+        ) : (
+          /* 空态占位：与有内容时同构（图标行 + 进度条 + 4 行层区），保证切换零高度变化 */
+          <div className="text-fg3/60">
+            <div className="flex items-center gap-2.5">
+              <div className="h-4 w-4 shrink-0 rounded-full border-2 border-edge-strong" />
+              <div className="text-[12px]">{t("img.pullIdleHint")}</div>
             </div>
-          )}
-        </div>
-      )}
+            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-edge">
+              <div className="h-full w-full rounded-full bg-edge" />
+            </div>
+            <div className="mt-2.5 space-y-1 border-t border-edge pt-2.5">
+              {Array.from({ length: 4 }, (_, i) => (
+                <div key={i} className="flex h-4 items-center gap-2 font-mono text-[11px]">
+                  <span className="w-14 shrink-0 truncate">{t("img.pullIdleLayer")}</span>
+                  <span className="w-20 shrink-0 truncate">{t("img.pullIdleLayer")}</span>
+                  <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-edge">
+                    <div className="h-full w-0 rounded-full" />
+                  </div>
+                  <span className="w-24 shrink-0" />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     </Modal>
   );
 }
