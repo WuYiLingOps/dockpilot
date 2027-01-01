@@ -19,8 +19,6 @@ import {
   Terminal,
   ChevronLeft,
   ChevronRight,
-  Eraser,
-  Network,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -350,21 +348,17 @@ function AboutCard() {
  * 设置弹窗：左侧分类导航 + 搜索、右侧内容区（参考桌面应用的设置弹窗形态）。
  * 由侧栏「设置」、连接下拉「管理连接…」、断连引导与同步横幅唤起，
  * 可携带 initialCategory 直达分组。
+ * 连接切换归顶栏连接胶囊、空间清理归存储页入口，本弹窗不再挂载
+ * 移动端专属操作入口（保持纯配置分组列表）。
  */
 export function SettingsDialog({
   open,
   onClose,
   initialCategory,
-  /** 移动端专属入口：跳转空间清理页（先关弹窗再切页） */
-  onOpenCleanup,
-  /** 移动端专属入口：唤起连接切换面板 */
-  onOpenConnectionSheet,
 }: {
   open: boolean;
   onClose: () => void;
   initialCategory?: SettingsCategory;
-  onOpenCleanup?: () => void;
-  onOpenConnectionSheet?: () => void;
 }) {
   const [active, setActive] = useState<SettingsCategory>("app");
   const [search, setSearch] = useState("");
@@ -707,7 +701,8 @@ export function SettingsDialog({
   }
 
   // ---------- 移动端：两级页面 —— 分类列表页 ↔ 分类内容页 ----------
-  // 列表页：入口卡（空间清理/切换连接）+ 搜索 + 全部分类纵向列表（全部可见不截断）
+  // 列表页：搜索 + 全部分类纵向列表（全部可见不截断）；连接切换归顶栏
+  // 胶囊、空间清理归存储页入口，设置列表保持纯配置分组
   // 内容页：返回钮 + 分类标题 + 内容
   if (!mobileInCategory) {
     return (
@@ -735,53 +730,8 @@ export function SettingsDialog({
               <SearchInput value={search} onChange={setSearch} placeholder={t("settings.searchPlaceholder")} />
             </div>
 
-            {/* 全部分类纵向列表（移动端专属入口在最前，与分类项同列陈列） */}
+            {/* 全部分类纵向列表 */}
             <div className="overflow-hidden rounded-card bg-panel" data-no-drag>
-              {onOpenCleanup && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenCleanup?.();
-                  }}
-                  className="flex w-full items-center gap-3 border-b border-edge/60 px-4 py-3.5 text-left active:bg-hover"
-                >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-panel2 text-fg2">
-                    <Eraser size={17} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-medium text-fg">
-                      {t("nav.cleanup")}
-                    </span>
-                    <span className="block truncate text-[11px] text-fg3">{t("mobile.cleanupDesc")}</span>
-                  </span>
-                  <ChevronRight size={16} className="shrink-0 text-fg3" />
-                </button>
-              )}
-              {onOpenConnectionSheet && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenConnectionSheet?.();
-                  }}
-                  className={cn(
-                    "flex w-full items-center gap-3 border-b border-edge/60 px-4 py-3.5 text-left last:border-0 active:bg-hover",
-                    !onOpenCleanup && "border-b border-edge/60",
-                  )}
-                >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-panel2 text-fg2">
-                    <Network size={17} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-medium text-fg">
-                      {t("mobile.switchConnection")}
-                    </span>
-                    <span className="block truncate text-[11px] text-fg3">{t("mobile.switchConnectionDesc")}</span>
-                  </span>
-                  <ChevronRight size={16} className="shrink-0 text-fg3" />
-                </button>
-              )}
               {visible.map(({ key, labelKey, descKey, icon: Icon }) => (
                 <button
                   key={key}

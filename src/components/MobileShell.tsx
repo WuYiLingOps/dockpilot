@@ -316,7 +316,6 @@ function MobileConnectionSheet({ onClose }: { onClose: () => void }) {
           {(settings?.connections ?? []).length === 0 && (
             <div className="px-5 py-6 text-center text-[13px] text-fg3">
               {t("mobile.noConnection")}
-              <p className="mt-1 text-[11px]">{t("mobile.remoteOnlyHint")}</p>
             </div>
           )}
         </div>

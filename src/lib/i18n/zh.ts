@@ -96,8 +96,6 @@ export const zh = {
   "mobile.manageConnections": "管理连接…",
   "mobile.noConnection": "未配置连接",
   "mobile.remoteOnlyHint": "Android 版仅支持远程连接（SSH / TLS / TCP）",
-  "mobile.cleanupDesc": "清理容器、镜像、卷与构建缓存",
-  "mobile.switchConnectionDesc": "切换当前 Docker 连接配置",
 
   // ---- 移动端 Shell（P2-2）----
 

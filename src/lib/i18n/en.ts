@@ -96,8 +96,6 @@ export const en: Record<MsgKey, string> = {
   "mobile.manageConnections": "Manage connections…",
   "mobile.noConnection": "No connection configured",
   "mobile.remoteOnlyHint": "The Android build supports remote connections only (SSH / TLS / TCP)",
-  "mobile.cleanupDesc": "Clean up containers, images, volumes and build cache",
-  "mobile.switchConnectionDesc": "Switch the active Docker connection profile",
 
   // ---- Mobile shell (P2-2) ----
 
