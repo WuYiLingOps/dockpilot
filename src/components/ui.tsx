@@ -556,7 +556,7 @@ export function Modal({
             className={cn(
               "mt-5 flex justify-end gap-2",
               size !== "sm" &&
-                "mobile:sticky mobile:bottom-0 mobile:shrink-0 mobile:border-t mobile:border-edge mobile:bg-panel mobile:justify-stretch mobile:px-5 mobile:pb-3 mobile:pt-3 [&>*]:mobile:flex-1 [&>*]:mobile:py-2.5",
+                "mobile:sticky mobile:bottom-0 mobile:shrink-0 mobile:flex-wrap mobile:border-t mobile:border-edge mobile:bg-panel mobile:justify-stretch mobile:px-5 mobile:pb-3 mobile:pt-3 [&>*]:mobile:flex-1 [&>*]:mobile:py-2.5",
             )}
           >
             {footer}

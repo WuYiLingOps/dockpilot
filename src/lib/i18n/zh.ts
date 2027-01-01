@@ -1217,6 +1217,7 @@ export const zh = {
     "点击列表项切换连接，切换后自动刷新数据；远程连接失败时可在列表重试或修改配置",
   "conn.addConnection": "添加连接",
   "conn.addTitle": "添加连接",
+  "conn.addIntro": "选择连接类型，填写远程 Docker 引擎的信息即可接入管理。当前类型：{kind}",
   "conn.editTitle": "编辑连接",
   "conn.kindLabel": "连接类型",
   "conn.tcpPlaintextWarning": "明文传输不安全，流量未加密，建议改用 SSH 或 TLS",

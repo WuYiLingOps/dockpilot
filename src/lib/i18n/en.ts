@@ -1289,6 +1289,7 @@ export const en: Record<MsgKey, string> = {
     "Click a row to switch connections — data refreshes automatically; if a remote connection fails, retry or edit it here",
   "conn.addConnection": "Add connection",
   "conn.addTitle": "Add connection",
+  "conn.addIntro": "Pick a connection type and fill in the remote Docker engine details. Current type: {kind}",
   "conn.editTitle": "Edit connection",
   "conn.kindLabel": "Connection type",
   "conn.tcpPlaintextWarning":

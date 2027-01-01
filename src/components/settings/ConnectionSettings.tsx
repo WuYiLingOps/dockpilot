@@ -441,15 +441,36 @@ export function ConnectionSettings() {
       <Modal
         open={draft !== null}
         title={isNew ? t("conn.addTitle") : t("conn.editTitle")}
+        icon={
+          draft?.kind === "ssh" ? (
+            <KeyRound size={20} />
+          ) : draft?.kind === "tls" ? (
+            <ShieldCheck size={20} />
+          ) : draft?.kind === "tcp" ? (
+            <Network size={20} />
+          ) : (
+            <House size={20} />
+          )
+        }
         onClose={() => setDraft(null)}
         size="lg"
         footer={
+          // 桌面：测试连接居左 + flex 撑开 + 取消/添加居右；移动端测试连接
+          // basis-full 独占一行（三钮挤一行会让"测试连接"文字换行），
+          // 取消/添加在下一行平分（Modal footer 子项已有 mobile:flex-1）
           <>
-            <Button variant="outline" onClick={() => void testDraft()} disabled={!draft}>
+            <Button
+              variant="outline"
+              // mobile:flex-none 脱离 footer 的 [&>*]:flex-1 平分（否则
+              // flex-basis:0% 覆盖 basis-full），w-full 独占一行防文字换行
+              className="mobile:flex-none mobile:w-full"
+              onClick={() => void testDraft()}
+              disabled={!draft}
+            >
               {draftTest?.status === "testing" ? <Spinner className="h-3.5 w-3.5" /> : <Gauge size={14} />}
               {t("reg.testConnection")}
             </Button>
-            <div className="flex-1" />
+            <div className="hidden flex-1 mobile:hidden" />
             <Button variant="outline" onClick={() => setDraft(null)}>
               {t("common.cancel")}
             </Button>
@@ -463,7 +484,9 @@ export function ConnectionSettings() {
         {draft && (
           <div className="space-y-3.5">
             <div>
-              <div className="mb-1.5 text-[12px] text-fg3">{t("conn.kindLabel")}</div>
+              <div className="mb-1.5 text-[12px] text-fg3 mobile:text-[13px]">
+                {isNew ? t("conn.addIntro", { kind: connectionKindLabel(draft.kind) }) : t("conn.kindLabel")}
+              </div>
               <SegmentedControl
                 options={CONNECTION_KINDS.filter((k) => !(isWindows && k.key === "local")).map(
                   ({ key }) => ({ key, label: connectionKindLabel(key) }),
@@ -478,7 +501,8 @@ export function ConnectionSettings() {
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            {/* 桌面双列（名称+地址并排）；移动端单列整宽（360px 下双列挤压溢出） */}
+            <div className="grid grid-cols-2 gap-3 mobile:grid-cols-1 mobile:gap-3.5">
               <label className="col-span-1 block">
                 <span className="mb-1 block text-[12px] text-fg3">{t("st.name")}</span>
                 <Input
