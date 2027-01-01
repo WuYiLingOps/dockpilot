@@ -166,9 +166,9 @@ export function SshKeySettings() {
 
   return (
     <section className="overflow-hidden rounded-card border border-edge bg-panel shadow-[var(--app-shadow)]">
-      <div className="flex items-center justify-between border-b border-edge/60 bg-panel2/40 px-4 py-2.5">
-        <div className="text-[13px] font-semibold text-fg">{t("settings.catSshKeys")}</div>
-        <span className="text-[11px] text-fg3">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-edge/60 bg-panel2/40 px-4 py-2.5 mobile:flex-col mobile:items-start mobile:gap-0.5 mobile:py-3">
+        <div className="text-[13px] font-semibold text-fg mobile:text-[15px]">{t("settings.catSshKeys")}</div>
+        <span className="text-[11px] leading-4 text-fg3 mobile:text-[12px] mobile:leading-5">
           {t("ssh.sectionDesc")}
         </span>
       </div>

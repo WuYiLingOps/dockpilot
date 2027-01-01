@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Container, Settings as SettingsIcon, TriangleAlert } from "lucide-react";
+import { Container, FlaskConical, Settings as SettingsIcon, TriangleAlert } from "lucide-react";
 import { Sidebar, type PageKey } from "./components/Sidebar";
 import { MobileShell } from "./components/MobileShell";
 import { WindowControls } from "./components/TitleBar";
@@ -21,7 +21,7 @@ import {
   SettingsDialog,
   type SettingsCategory,
 } from "./components/settings/SettingsDialog";
-import { api } from "./lib/api";
+import { api, isDemoMode } from "./lib/api";
 import { onOpenAppLogViewer } from "./lib/applog";
 import { useIsAndroid, useIsWindows } from "./lib/platform";
 import {
@@ -80,8 +80,7 @@ function DisconnectedOverlay({
   );
 }
 
-/** 上次异常退出横幅（诊断数据由后端启动时检测，正常退出/首次运行为 null 不显示） */
-function CrashBanner({
+/** 上次异常退出横幅（诊断数据由后端启动时检测，正常退出/首次运行为 null 不显示） */function CrashBanner({
   info,
   onOpenLogs,
   onDismiss,
@@ -123,6 +122,21 @@ function CrashBanner({
       >
         {t("app.dismiss")}
       </button>
+    </div>
+  );
+}
+
+/** 示例数据横幅：引擎不可用（Android 无连接 / Windows local）时列表页仍有
+ *  示例内容可看，顶部提示当前数据为演示用，避免误认为真实引擎 */
+function DemoDataBanner() {
+  const t = useT();
+  return (
+    <div
+      className="flex shrink-0 items-center gap-2 border-b border-edge bg-accent/10 px-4 py-1.5 text-[12px] text-accent"
+      data-no-drag
+    >
+      <FlaskConical size={14} className="shrink-0" />
+      <span className="min-w-0 flex-1 truncate">{t("app.demoDataBanner")}</span>
     </div>
   );
 }
@@ -208,6 +222,14 @@ export default function App() {
     [qc],
   );
 
+  // 示例数据模式（Android 无连接 / Windows local）跟随 dockerInfo 查询刷新，
+  // 判定带 10s TTL，配置连接后自动回到真实数据
+  const [demoOn, setDemoOn] = useState(isDemoMode());
+  useEffect(() => {
+    const timer = setInterval(() => setDemoOn(isDemoMode()), 3000);
+    return () => clearInterval(timer);
+  }, []);
+
   const info = useQuery({
     queryKey: ["dockerInfo"],
     queryFn: api.dockerInfo,
@@ -287,7 +309,8 @@ export default function App() {
           refreshing={false}
         >
           {pageContent}
-          {info.isError && (
+          {demoOn && <DemoDataBanner />}
+          {!demoOn && info.isError && (
             <DisconnectedOverlay
               message={String(info.error)}
               retrying={info.isFetching}
@@ -359,7 +382,8 @@ export default function App() {
             onDismiss={() => setCrashDismissed(true)}
           />
         )}
-        {info.isError && (
+        {demoOn && <DemoDataBanner />}
+        {!demoOn && info.isError && (
           <DisconnectedOverlay
             message={String(info.error)}
             retrying={info.isFetching}

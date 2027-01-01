@@ -75,6 +75,24 @@ void import("./lib/platform").then(({ platform }) =>
   }),
 );
 
+// Android 安全区：三键导航栏不产生 safe-area-inset（env() 返回 0），
+// MainActivity.onWebViewCreate 监听 WindowInsets 后经此桥写入实际高度。
+// Kotlin 传入的是物理像素，需除以 devicePixelRatio 转成 CSS 像素；
+// 与 env() 取大者（手势条模式 env() 有值且更准确），window 尽早注册——
+// Kotlin 侧多拍重发（300ms-2500ms）在前端 bundle 就绪后必有一拍送达。
+(window as unknown as Record<string, unknown>).__setAndroidSafeAreas = (
+  top: number,
+  bottom: number,
+) => {
+  const dpr = window.devicePixelRatio || 1;
+  const html = document.documentElement;
+  const cur = getComputedStyle(html);
+  const envTop = parseFloat(cur.getPropertyValue("--safe-top-env")) || 0;
+  const envBottom = parseFloat(cur.getPropertyValue("--safe-bottom-env")) || 0;
+  html.style.setProperty("--safe-top", `${Math.max(top / dpr, envTop)}px`);
+  html.style.setProperty("--safe-bottom", `${Math.max(bottom / dpr, envBottom)}px`);
+};
+
 // 不使用 StrictMode：日志/终端等流式副作用依赖挂载-卸载生命周期，
 // 开发期的双重挂载会造成重复订阅
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(

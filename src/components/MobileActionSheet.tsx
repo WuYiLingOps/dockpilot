@@ -53,7 +53,7 @@ export function MobileActionSheet({
         className="animate-fade fixed inset-0 z-50 bg-black/40"
         onClick={onClose}
       />
-      <div className="animate-pop fixed inset-x-0 bottom-0 z-50 rounded-t-2xl bg-panel pb-[max(8px,var(--safe-bottom,0px))] pt-2 shadow-[0_-8px_32px_rgba(0,0,0,0.25)]">
+      <div className="animate-pop fixed inset-x-0 bottom-0 z-50 rounded-t-2xl bg-panel pb-2 pt-2 shadow-[0_-8px_32px_rgba(0,0,0,0.25)]">
         {/* 抓手 */}
         <div className="mx-auto mb-1 h-1 w-10 rounded-full bg-edge-strong" />
         {/* 实体上下文 */}

@@ -246,13 +246,24 @@ html.window-square #root {
   background: var(--app-canvas);
   clip-path: none;
   border-radius: 0;
+  /* 安全区：env 原值存独立变量（MainActivity 经 WindowInsets 注入的
+     JS 值会写 --safe-top/--safe-bottom 并与 env 取大者；三键导航栏模式下
+     env() 返回 0，全靠 JS 注入），fallback 0 */
+  --safe-top-env: env(safe-area-inset-top, 0px);
+  --safe-bottom-env: env(safe-area-inset-bottom, 0px);
+  --safe-top: var(--safe-top-env, 0px);
+  --safe-bottom: var(--safe-bottom-env, 0px);
 }
 .platform-mobile body {
-  /* 安全区：底部导航条与刘海避让（env 在不支持时回落 0） */
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-  /* 100dvh：软键盘弹出/地址栏收起时视口高度动态跟随 */
+  /* 安全区统一在 body 上用 padding 排掉系统栏区域（--safe-* 由 MainActivity
+     经 WindowInsets 注入，三键导航栏 env() 返回 0 全靠 JS）：
+     这样 100dvh/100% 的子元素（含 Modal 全屏页、fixed 底栏）天然落在
+     安全区内，无需各处自行 max() 补偿 */
+  padding-top: var(--safe-top, 0px);
+  padding-bottom: var(--safe-bottom, 0px);
+  /* 100dvh：软键盘弹出/地址栏收起时视口高度动态跟随（padding 收缩 content） */
   height: 100dvh;
+  box-sizing: border-box;
   /* 基础字号放大一档（手机阅读密度；输入框 16px 防安卓聚焦缩放） */
   font-size: 14px;
   overscroll-behavior: none; /* 阻止整页橡皮筋 */
@@ -321,7 +332,14 @@ html.window-square #root {
 
 /* 页面容器：去桌面式的"外框包卡片"双层感 */
 .platform-mobile .mobile-page-pad {
-  padding: 12px 16px calc(16px + var(--safe-bottom, 0px));
+  padding: 12px 16px 16px;
+}
+
+/* fixed 全屏层（fixed 不受 body padding 约束，相对视口定位）：
+   移动端统一用安全区变量避让系统栏，内容区天然落在导航栏/状态栏内侧 */
+.platform-mobile .fixed.inset-0 {
+  padding-top: var(--safe-top, 0px);
+  padding-bottom: var(--safe-bottom, 0px);
 }
 
 /* 内嵌子卡：卡片内的并排信息块（网络速度上传/下载、CPU/内存大数字等）。

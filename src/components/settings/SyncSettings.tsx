@@ -132,9 +132,9 @@ export function SyncSettings() {
 
   return (
     <section className="overflow-hidden rounded-card border border-edge bg-panel shadow-[var(--app-shadow)]">
-      <div className="flex items-center justify-between border-b border-edge/60 bg-panel2/40 px-4 py-2.5">
-        <div className="text-[13px] font-semibold text-fg">{t("sync.title")}</div>
-        <span className="text-[11px] text-fg3">{t("sync.sectionDesc")}</span>
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-edge/60 bg-panel2/40 px-4 py-2.5 mobile:flex-col mobile:items-start mobile:gap-0.5 mobile:py-3">
+        <div className="text-[13px] font-semibold text-fg mobile:text-[15px]">{t("sync.title")}</div>
+        <span className="text-[11px] leading-4 text-fg3 mobile:text-[12px] mobile:leading-5">{t("sync.sectionDesc")}</span>
       </div>
 
       {/* 冲突横幅 */}
@@ -413,47 +413,54 @@ export function SyncSettings() {
       <Modal
         open={authStart !== null}
         title={t("sync.connectGithub")}
+        icon={<Cloud size={20} />}
         onClose={cancelConnect}
         footer={
-          <>
-            <Button variant="outline" onClick={cancelConnect}>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() =>
-                void copyText(authStart?.userCode ?? "").then((ok) => {
-                  if (ok) toast.success(t("sync.deviceCodeCopied"));
-                })
-              }
-            >
-              {t("sync.copyDeviceCode")}
-            </Button>
-          </>
+          <Button variant="outline" onClick={cancelConnect}>
+            {t("common.cancel")}
+          </Button>
         }
       >
         {authStart && (
-          <div className="space-y-3">
-            <p>{t("sync.deviceFlowStep1")}</p>
-            <div className="flex items-center justify-between gap-2 rounded-ctl border border-edge bg-panel2 px-3 py-2">
-              <span className="font-mono text-[18px] font-semibold tracking-[0.2em] text-fg">{authStart.userCode}</span>
+          <div className="space-y-4">
+            {/* 步骤 1：引导文案 */}
+            <p className="text-[12px] leading-5 text-fg3 mobile:text-[13.5px] mobile:leading-6">
+              {t("sync.deviceFlowStep1")}
+            </p>
+            {/* 设备码：居中大卡展示（移动端主视觉，避免窄栏换行挤压） */}
+            <div className="flex flex-col items-center gap-2.5 rounded-ctl border border-edge bg-panel2 px-3 py-4 mobile:rounded-card mobile:border-0 mobile:px-5 mobile:py-6 mobile:shadow-[0_1px_2px_rgba(0,0,0,0.08)]">
+              <span className="font-mono text-[24px] font-semibold tracking-[0.18em] text-fg mobile:text-[32px]">
+                {authStart.userCode}
+              </span>
               <Button
-                variant="outline"
-                onClick={() => void openUrl(authStart.verificationUri).catch(() => {})}
+                variant="tinted"
+                onClick={() =>
+                  void copyText(authStart.userCode ?? "").then((ok) => {
+                    if (ok) toast.success(t("sync.deviceCodeCopied"));
+                  })
+                }
               >
-                {t("sync.openUrl", { url: authStart.verificationUri.replace("https://", "") })}
-                <ExternalLink size={12} />
+                {t("sync.copyDeviceCode")}
               </Button>
             </div>
-            <p className="text-[12px] text-fg3">{t("sync.deviceFlowStep2")}</p>
+            {/* 打开授权页：整宽主操作（移动端拇指热区） */}
+            <Button
+              variant="primary"
+              className="w-full"
+              onClick={() => void openUrl(authStart.verificationUri).catch(() => {})}
+            >
+              {t("sync.openUrl", { url: authStart.verificationUri.replace("https://", "") })}
+              <ExternalLink size={13} />
+            </Button>
+            {/* 步骤 2：等待提示（spinner 或错误态） */}
             {authBusy && (
-              <div className="flex items-center gap-2 text-[12px] text-fg3">
+              <div className="flex items-center gap-2 rounded-ctl bg-panel2 px-3 py-2.5 text-[12px] text-fg3 mobile:rounded-card mobile:text-[13px]">
                 <Spinner className="h-3.5 w-3.5" />
                 {t("sync.waitingAuth")}
               </div>
             )}
             {authError && (
-              <div role="alert" className="rounded-ctl border border-err/20 bg-err/5 px-2.5 py-2 text-[12px] text-err">
+              <div role="alert" className="rounded-ctl border border-err/20 bg-err/5 px-2.5 py-2 text-[12px] text-err mobile:text-[13px]">
                 {authError}
               </div>
             )}
@@ -619,6 +626,7 @@ function PasswordModal({ mode, onClose }: { mode: "set" | "change" | null; onClo
     <Modal
       open
       title={mode === "set" ? t("sync.setPasswordTitle") : t("sync.changePasswordModalTitle")}
+      icon={<KeyRound size={20} />}
       onClose={onClose}
       footer={
         <>
@@ -632,41 +640,60 @@ function PasswordModal({ mode, onClose }: { mode: "set" | "change" | null; onClo
         </>
       }
     >
-      <div className="space-y-3">
-        {mode === "change" && (
+      <div className="space-y-4">
+        {/* 页头引导：说明这个密码管什么，与表单区分层级 */}
+        <p className="text-[12px] leading-5 text-fg3 mobile:text-[13.5px] mobile:leading-6">
+          {t("sync.passwordIntro")}
+        </p>
+
+        {/* 表单子卡：包裹输入区，与页头/说明分离 */}
+        <div className="space-y-3 rounded-ctl border border-edge bg-panel2/40 p-3.5 mobile:rounded-card mobile:border-0 mobile:p-4 mobile:shadow-[0_1px_2px_rgba(0,0,0,0.08)]">
+          {mode === "change" && (
+            <label className="block">
+              <span className="mb-1.5 block text-[12px] font-medium text-fg2 mobile:text-[13px]">{t("sync.currentPassword")}</span>
+              <Input
+                type="password"
+                className="w-full"
+                value={oldPassword}
+                autoComplete="off"
+                onChange={(e) => setOldPassword(e.target.value)}
+              />
+            </label>
+          )}
           <label className="block">
-            <span className="mb-1 block text-[12px] text-fg3">{t("sync.currentPassword")}</span>
+            <span className="mb-1.5 block text-[12px] font-medium text-fg2 mobile:text-[13px]">
+              {mode === "set" ? t("sync.newPasswordLabel") : t("sync.newPasswordShort")}
+            </span>
             <Input
               type="password"
-              value={oldPassword}
-              autoComplete="off"
-              onChange={(e) => setOldPassword(e.target.value)}
+              className="w-full"
+              value={password}
+              autoComplete="new-password"
+              onChange={(e) => setPassword(e.target.value)}
             />
           </label>
-        )}
-        <label className="block">
-          <span className="mb-1 block text-[12px] text-fg3">
-            {mode === "set" ? t("sync.newPasswordLabel") : t("sync.newPasswordShort")}
-          </span>
-          <Input
-            type="password"
-            value={password}
-            autoComplete="new-password"
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-[12px] text-fg3">{t("sync.confirmPassword")}</span>
-          <Input type="password" value={confirm} autoComplete="new-password" onChange={(e) => setConfirm(e.target.value)} />
-        </label>
-        <div className="rounded-ctl border border-edge bg-panel2 p-2.5 text-[11px] leading-4 text-fg3">
-          {t("sync.passwordNote")}
+          <label className="block">
+            <span className="mb-1.5 block text-[12px] font-medium text-fg2 mobile:text-[13px]">{t("sync.confirmPassword")}</span>
+            <Input
+              type="password"
+              className="w-full"
+              value={confirm}
+              autoComplete="new-password"
+              onChange={(e) => setConfirm(e.target.value)}
+            />
+          </label>
+          {error && (
+            <div role="alert" className="rounded-ctl border border-err/20 bg-err/5 px-2.5 py-2 text-[12px] text-err mobile:text-[13px]">
+              {error}
+            </div>
+          )}
         </div>
-        {error && (
-          <div role="alert" className="rounded-ctl border border-err/20 bg-err/5 px-2.5 py-2 text-[12px] text-err">
-            {error}
-          </div>
-        )}
+
+        {/* 安全说明：图标行 + 弱化底色，紧凑不抢戏 */}
+        <div className="flex gap-2.5 rounded-ctl bg-panel2 px-3 py-2.5 text-[11px] leading-4 text-fg3 mobile:rounded-card mobile:text-[12px] mobile:leading-5">
+          <Lock size={14} className="mt-0.5 shrink-0 mobile:mt-1" />
+          <p>{t("sync.passwordNote")}</p>
+        </div>
       </div>
     </Modal>
   );

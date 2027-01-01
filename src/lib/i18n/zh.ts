@@ -96,6 +96,8 @@ export const zh = {
   "mobile.manageConnections": "管理连接…",
   "mobile.noConnection": "未配置连接",
   "mobile.remoteOnlyHint": "Android 版仅支持远程连接（SSH / TLS / TCP）",
+  "mobile.cleanupDesc": "清理容器、镜像、卷与构建缓存",
+  "mobile.switchConnectionDesc": "切换当前 Docker 连接配置",
 
   // ---- 移动端 Shell（P2-2）----
 
@@ -156,6 +158,7 @@ export const zh = {
 
   // ---- 断连引导页 / 崩溃横幅（App）----
   "app.disconnectedTitle": "无法连接 Docker 引擎",
+  "app.demoDataBanner": "当前展示示例数据（未连接引擎），配置连接后显示真实内容",
   "app.retryConnect": "重新连接",
   "app.connectionSettings": "连接设置",
   "app.windowsHint":
@@ -1350,6 +1353,7 @@ export const zh = {
   "sync.currentPasswordWrong": "当前密码不正确",
   "sync.passwordChanged": "同步密码已修改，云端数据将在下次配置变更时以新密码加密",
   "sync.setPasswordTitle": "设置同步密码",
+  "sync.passwordIntro": "同步密码用于加密上传到云端的数据，本机与云端的读取都需要它。",
   "sync.changePasswordModalTitle": "修改同步密码",
   "sync.modify": "修改",
   "sync.currentPassword": "当前密码",

@@ -721,8 +721,7 @@ export function SettingsDialog({
         >
           {/* 顶部：标题 + 关闭（安全区避让） */}
           <div
-            className="flex shrink-0 items-center justify-between px-4 pb-2"
-            style={{ paddingTop: "calc(10px + var(--safe-top, 0px))" }}
+            className="flex shrink-0 items-center justify-between px-4 pb-2 pt-2.5"
           >
             <h2 className="text-[22px] font-bold text-fg">{t("nav.settings")}</h2>
             <IconButton title={t("appLog.closeHint")} onClick={onClose}>
@@ -730,44 +729,59 @@ export function SettingsDialog({
             </IconButton>
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col overflow-auto px-4 pb-[max(12px,var(--safe-bottom,0px))]">
-            {/* 移动端专属入口：空间清理 / 切换连接 */}
-            <div className="grid shrink-0 grid-cols-2 gap-2.5 pb-3">
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenCleanup?.();
-                }}
-                className="mobile-pressable flex items-center gap-2.5 rounded-card bg-panel px-4 py-3.5 text-left active:bg-hover"
-              >
-                <Eraser size={18} className="shrink-0 text-fg2" />
-                <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-fg">
-                  {t("nav.cleanup")}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenConnectionSheet?.();
-                }}
-                className="mobile-pressable flex items-center gap-2.5 rounded-card bg-panel px-4 py-3.5 text-left active:bg-hover"
-              >
-                <Network size={18} className="shrink-0 text-fg2" />
-                <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-fg">
-                  {t("mobile.switchConnection")}
-                </span>
-              </button>
-            </div>
-
+          <div className="flex min-h-0 flex-1 flex-col overflow-auto px-4 pb-3">
             {/* 分类搜索 */}
             <div className="shrink-0 pb-2">
               <SearchInput value={search} onChange={setSearch} placeholder={t("settings.searchPlaceholder")} />
             </div>
 
-            {/* 全部分类纵向列表（全部可见） */}
+            {/* 全部分类纵向列表（移动端专属入口在最前，与分类项同列陈列） */}
             <div className="overflow-hidden rounded-card bg-panel" data-no-drag>
+              {onOpenCleanup && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenCleanup?.();
+                  }}
+                  className="flex w-full items-center gap-3 border-b border-edge/60 px-4 py-3.5 text-left active:bg-hover"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-panel2 text-fg2">
+                    <Eraser size={17} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-medium text-fg">
+                      {t("nav.cleanup")}
+                    </span>
+                    <span className="block truncate text-[11px] text-fg3">{t("mobile.cleanupDesc")}</span>
+                  </span>
+                  <ChevronRight size={16} className="shrink-0 text-fg3" />
+                </button>
+              )}
+              {onOpenConnectionSheet && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenConnectionSheet?.();
+                  }}
+                  className={cn(
+                    "flex w-full items-center gap-3 border-b border-edge/60 px-4 py-3.5 text-left last:border-0 active:bg-hover",
+                    !onOpenCleanup && "border-b border-edge/60",
+                  )}
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-panel2 text-fg2">
+                    <Network size={17} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-medium text-fg">
+                      {t("mobile.switchConnection")}
+                    </span>
+                    <span className="block truncate text-[11px] text-fg3">{t("mobile.switchConnectionDesc")}</span>
+                  </span>
+                  <ChevronRight size={16} className="shrink-0 text-fg3" />
+                </button>
+              )}
               {visible.map(({ key, labelKey, descKey, icon: Icon }) => (
                 <button
                   key={key}
@@ -812,10 +826,9 @@ export function SettingsDialog({
         className="animate-pop flex h-full w-full flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* 顶部：返回 + 分类标题 + 关闭（安全区避让） */}
+        {/* 顶部：返回 + 分类标题 + 关闭 */}
         <div
-          className="flex shrink-0 items-center gap-2 border-b border-edge bg-panel px-3 pb-2"
-          style={{ paddingTop: "calc(10px + var(--safe-top, 0px))" }}
+          className="flex shrink-0 items-center gap-2 border-b border-edge bg-panel px-3 pb-2 pt-2.5"
         >
           <IconButton
             title={t("cd.back")}
@@ -834,36 +847,7 @@ export function SettingsDialog({
           </IconButton>
         </div>
 
-        {/* 移动端专属入口（内容页内也保留触达） */}
-        <div className="grid shrink-0 grid-cols-2 gap-2.5 border-b border-edge bg-panel px-4 py-3">
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onOpenCleanup?.();
-            }}
-            className="mobile-pressable flex items-center gap-2.5 rounded-card bg-panel2 px-4 py-3 text-left active:bg-hover"
-          >
-            <Eraser size={18} className="shrink-0 text-fg2" />
-            <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-fg">
-              {t("nav.cleanup")}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onOpenConnectionSheet?.();
-            }}
-            className="mobile-pressable flex items-center gap-2.5 rounded-card bg-panel2 px-4 py-3 text-left active:bg-hover"
-          >
-            <Network size={18} className="shrink-0 text-fg2" />
-            <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-fg">
-              {t("mobile.switchConnection")}
-            </span>
-          </button>
-        </div>
-
+        {/* 分类内容区：滚动展示（移动端专属入口仅陈列在列表页，内容页不再重复占位） */}
         <div className="min-h-0 flex-1 overflow-auto p-4" data-no-drag>
           <div className="space-y-3">{content()}</div>
         </div>

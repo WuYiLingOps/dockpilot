@@ -96,6 +96,8 @@ export const en: Record<MsgKey, string> = {
   "mobile.manageConnections": "Manage connections…",
   "mobile.noConnection": "No connection configured",
   "mobile.remoteOnlyHint": "The Android build supports remote connections only (SSH / TLS / TCP)",
+  "mobile.cleanupDesc": "Clean up containers, images, volumes and build cache",
+  "mobile.switchConnectionDesc": "Switch the active Docker connection profile",
 
   // ---- Mobile shell (P2-2) ----
 
@@ -158,6 +160,7 @@ export const en: Record<MsgKey, string> = {
 
   // ---- Disconnected overlay / crash banner (App) ----
   "app.disconnectedTitle": "Cannot connect to the Docker engine",
+  "app.demoDataBanner": "Showing sample data (engine not connected) — configure a connection to see real content",
   "app.retryConnect": "Reconnect",
   "app.connectionSettings": "Connection settings",
   "app.windowsHint":
@@ -1437,6 +1440,7 @@ export const en: Record<MsgKey, string> = {
   "sync.passwordChanged":
     "Sync password changed — cloud data will be re-encrypted with the new password on the next config change",
   "sync.setPasswordTitle": "Set sync password",
+  "sync.passwordIntro": "This password encrypts data uploaded to the cloud; both this device and the cloud need it to read synced content.",
   "sync.changePasswordModalTitle": "Change sync password",
   "sync.modify": "Change",
   "sync.currentPassword": "Current password",

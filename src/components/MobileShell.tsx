@@ -156,7 +156,6 @@ export function MobileShell({
                 {/* 顶部栏：连接状态 + 刷新（安全区避让；移动端唯一全局栏） */}
         <header
           className="flex shrink-0 items-center gap-2 bg-canvas px-4 pt-2 pb-1"
-          style={{ paddingTop: "calc(8px + var(--safe-top, 0px))" }}
         >
           <ConnectionChip
             onOpen={() => setConnOpen(true)}
@@ -183,7 +182,7 @@ export function MobileShell({
         <main className="relative flex min-h-0 flex-1 flex-col overflow-hidden">{children}</main>
 
         {/* 底部导航：悬浮胶囊（不通栏、左右留边、圆角容器） */}
-        <div className="shrink-0 px-3 pb-[max(8px,var(--safe-bottom,0px))] pt-1">
+        <div className="shrink-0 px-3 pb-2 pt-1">
         <nav
           className="flex items-stretch rounded-[28px] bg-panel px-2 py-1.5 shadow-[0_4px_24px_rgba(0,0,0,0.22)]"
         >
@@ -282,7 +281,7 @@ function MobileConnectionSheet({ onClose }: { onClose: () => void }) {
   return (
     <>
       <div className="absolute inset-0 z-[55] animate-fade bg-black/30" onClick={onClose} />
-      <div className="absolute inset-x-0 bottom-0 z-[60] max-h-[70%] animate-pop overflow-y-auto rounded-t-2xl border-t border-edge bg-panel pb-[max(12px,var(--safe-bottom,0px))] shadow-[var(--app-shadow)]">
+      <div className="absolute inset-x-0 bottom-0 z-[60] max-h-[70%] animate-pop overflow-y-auto rounded-t-2xl border-t border-edge bg-panel pb-3 shadow-[var(--app-shadow)]">
         <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-edge-strong" />
         <div className="px-5 pb-1 pt-3 text-[13px] font-semibold text-fg2">
           {t("mobile.switchConnection")}

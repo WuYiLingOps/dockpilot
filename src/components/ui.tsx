@@ -468,6 +468,7 @@ export function SegmentedControl<T extends string>({
 export function Modal({
   open,
   title,
+  icon,
   onClose,
   children,
   footer,
@@ -475,6 +476,8 @@ export function Modal({
 }: {
   open: boolean;
   title: string;
+  /** 可选图标：移动端标题左侧 40px 圆角色块，增强弹窗页头的识别度与层级感 */
+  icon?: ReactNode;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
@@ -509,8 +512,9 @@ export function Modal({
           size === "sm" &&
             "mobile:mx-4 mobile:max-w-sm mobile:rounded-card mobile:border-0 mobile:p-4 mobile:shadow-[0_8px_40px_rgba(0,0,0,0.35)]",
           // md/lg：移动端全屏页形态——吸顶标题、中部滚动、吸底 footer
+          // h-full 跟随外层 .fixed.inset-0 的安全区 padding-box（非 100dvh 全视口）
           size !== "sm" &&
-            "mobile:flex mobile:h-dvh mobile:flex-col mobile:rounded-none mobile:border-0 mobile:p-0 mobile:shadow-none",
+            "mobile:flex mobile:h-full mobile:flex-col mobile:rounded-none mobile:border-0 mobile:p-0 mobile:shadow-none",
         )}
         onClick={(e) => e.stopPropagation()}
       >
@@ -518,10 +522,17 @@ export function Modal({
           className={cn(
             "mb-3 flex items-center justify-between",
             size !== "sm" &&
-              "mobile:sticky mobile:top-0 mobile:z-10 mobile:shrink-0 mobile:border-b mobile:border-edge mobile:bg-panel mobile:pb-3 mobile:pt-[max(0.75rem,var(--safe-top,0px))]",
+              "mobile:sticky mobile:top-0 mobile:z-10 mobile:shrink-0 mobile:border-b mobile:border-edge mobile:bg-panel mobile:pb-3 mobile:pt-3",
           )}
         >
-          <h3 className="text-[15px] font-semibold text-fg mobile:text-[17px]">{title}</h3>
+          <div className="flex min-w-0 items-center gap-3">
+            {icon && (
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-panel2 text-fg2 mobile:h-11 mobile:w-11 mobile:text-accent">
+                {icon}
+              </span>
+            )}
+            <h3 className="text-[15px] font-semibold text-fg mobile:text-[17px]">{title}</h3>
+          </div>
           <IconButton title={t("common.close")} onClick={onClose}>
             <X size={16} />
           </IconButton>
@@ -540,7 +551,7 @@ export function Modal({
             className={cn(
               "mt-5 flex justify-end gap-2",
               size !== "sm" &&
-                "mobile:sticky mobile:bottom-0 mobile:shrink-0 mobile:border-t mobile:border-edge mobile:bg-panel mobile:justify-stretch mobile:px-5 mobile:pb-[max(0.75rem,var(--safe-bottom,0px))] mobile:pt-3 [&>*]:mobile:flex-1 [&>*]:mobile:py-2.5",
+                "mobile:sticky mobile:bottom-0 mobile:shrink-0 mobile:border-t mobile:border-edge mobile:bg-panel mobile:justify-stretch mobile:px-5 mobile:pb-3 mobile:pt-3 [&>*]:mobile:flex-1 [&>*]:mobile:py-2.5",
             )}
           >
             {footer}

@@ -68,19 +68,73 @@ function withCancel(sidPromise: Promise<string>, onError?: (e: string) => void):
   };
 }
 
+// ---------------------------------------------------------------------------
+// 示例数据回落（调试辅助）：引擎不可用时只读查询返回示例数据，让列表/详情/
+// 图表有内容可看，方便走查 UI（见 demoData.ts）。触发范围刻意收窄：
+// - Android 未配置任何连接（无 local 兜底，全部查询必然失败）
+// - Windows 桌面活动连接为 local（Windows 不支持本地 Docker，必然失败）
+// Linux local / 远程连接失败不回落——报真实错误让用户重试，避免假数据掩盖
+// 网络问题。写操作不回落——失败提示即"这是示例环境"的自然反馈。
+// ---------------------------------------------------------------------------
+
+import { demo } from "./demoData";
+
+/** 判定结果缓存（10s TTL）：短缓存避免并发查询触发探测风暴，又能在
+ *  配置连接/Docker 恢复后 10s 内自动回到真实数据 */
+let demoCache: { value: boolean; at: number } | null = null;
+const DEMO_TTL_MS = 10_000;
+
+/** 判定示例模式：无连接配置（Android）或 Windows+local（必然不可达） */
+async function demoMode(): Promise<boolean> {
+  if (demoCache && Date.now() - demoCache.at < DEMO_TTL_MS) return demoCache.value;
+  let value = false;
+  try {
+    const settings = await invoke<AppSettings>("get_settings");
+    // await 异步平台值（platformSync 首次调用可能尚未解析完成，返回空串会误判）
+    const { resolvedPlatform } = await import("./platform");
+    const p = await resolvedPlatform();
+    if (p === "android") {
+      value = (settings.connections?.length ?? 0) === 0;
+    } else if (p === "windows") {
+      // Windows 无 local 能力（conn.rs 对 local 直接报不支持），有且仅有 local 时
+      // 全部查询必然失败——用示例数据兜底；远程连接失败走真实报错
+      const active = settings.connections.find(
+        (c) => c.id === settings.active_connection_id,
+      ) ?? settings.connections[0];
+      value = !!active && active.kind === "local";
+    }
+  } catch {
+    value = false;
+  }
+  demoCache = { value, at: Date.now() };
+  return value;
+}
+
+/** 供 UI 读取：当前是否处于示例模式（显示"示例数据"提示、隐藏断连遮罩） */
+export function isDemoMode(): boolean {
+  return demoCache?.value ?? false;
+}
+
+/** 示例模式回落包装：命中判定返回 demo 数据（查询不报错），否则走真实 IPC */
+function maybeDemo<T>(demoValue: T | (() => T), real: () => Promise<T>): Promise<T> {
+  return demoMode().then((on) =>
+    on ? Promise.resolve(typeof demoValue === "function" ? (demoValue as () => T)() : demoValue) : real(),
+  );
+}
+
 export const api = {
-  dockerInfo: () => invoke<DockerInfoDto>("docker_info"),
+  dockerInfo: () => maybeDemo(demo.dockerInfo, () => invoke<DockerInfoDto>("docker_info")),
 
   /** 全部运行中容器的一次性资源采样聚合（累计值，速率由调用方差分） */
-  hostStats: () => invoke<HostStatsDto>("host_stats"),
+  hostStats: () => maybeDemo(demo.hostStats(), () => invoke<HostStatsDto>("host_stats")),
 
   /** 逐个运行中容器的资源采样（累计值，CPU%/速率由调用方差分；容器页卡片视图用） */
-  containersStats: () => invoke<ContainerStatSample[]>("containers_stats"),
+  containersStats: () => maybeDemo(demo.containersStats(), () => invoke<ContainerStatSample[]>("containers_stats")),
 
   /** docker system df：总量 + 树图明细 */
-  systemDf: () => invoke<SystemDfDto>("system_df"),
+  systemDf: () => maybeDemo(demo.systemDf, () => invoke<SystemDfDto>("system_df")),
 
-  listContainers: (all = true) => invoke<ContainerDto[]>("list_containers", { all }),
+  listContainers: (all = true) => maybeDemo(demo.listContainers, () => invoke<ContainerDto[]>("list_containers", { all })),
 
   containerAction: (id: string, action: string, force = false) =>
     invoke<void>("container_action", { id, action, force }),
@@ -154,7 +208,7 @@ export const api = {
   containerDeleteFile: (id: string, path: string, recursive: boolean) =>
     invoke<void>("container_delete_file", { id, path, recursive }),
 
-  listNetworks: () => invoke<NetworkDto[]>("list_networks"),
+  listNetworks: () => maybeDemo(demo.listNetworks, () => invoke<NetworkDto[]>("list_networks")),
 
   createNetwork: (spec: NetworkSpec) => invoke<string>("create_network", { spec }),
 
@@ -166,14 +220,14 @@ export const api = {
   disconnectNetwork: (network: string, container: string, force = false) =>
     invoke<void>("disconnect_network", { network, container, force }),
 
-  listVolumes: () => invoke<VolumeDto[]>("list_volumes"),
+  listVolumes: () => maybeDemo(demo.listVolumes, () => invoke<VolumeDto[]>("list_volumes")),
 
   createVolume: (spec: VolumeSpec) => invoke<void>("create_volume", { spec }),
 
   removeVolume: (name: string, force = false) =>
     invoke<void>("remove_volume", { name, force }),
 
-  listImages: () => invoke<ImageDto[]>("list_images"),
+  listImages: () => maybeDemo(demo.listImages, () => invoke<ImageDto[]>("list_images")),
 
   removeImage: (id: string, force = false) =>
     invoke<void>("remove_image", { id, force }),
@@ -395,7 +449,7 @@ export const api = {
   /** 测速：GET {url}/v2/，返回毫秒；不可达时抛错 */
   testMirror: (url: string) => invoke<number>("test_mirror", { url }),
 
-  diskUsage: () => invoke<DiskUsageDto>("disk_usage"),
+  diskUsage: () => maybeDemo(demo.diskUsage, () => invoke<DiskUsageDto>("disk_usage")),
 
   cleanup: (kinds: string[]) => invoke<CleanupResultDto>("cleanup", { kinds }),
 
@@ -428,7 +482,7 @@ export const api = {
 
   // ---- 编排（docker compose）----
 
-  listComposeProjects: () => invoke<ComposeProjectDto[]>("list_compose_projects"),
+  listComposeProjects: () => maybeDemo(demo.listComposeProjects, () => invoke<ComposeProjectDto[]>("list_compose_projects")),
 
   composeCliInfo: () => invoke<ComposeCliInfoDto>("compose_cli_info"),
 
