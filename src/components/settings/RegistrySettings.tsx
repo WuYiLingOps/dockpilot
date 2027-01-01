@@ -260,8 +260,9 @@ export function RegistrySettings() {
       <Modal
         open={draft !== null}
         title={draft?.id ? t("reg.editTitle") : t("reg.addTitle")}
+        icon={draft ? (() => { const Icon = KIND_META[draft.kind].icon; return <Icon size={18} />; })() : <Cloud size={18} />}
+        size="sm"
         onClose={() => setDraft(null)}
-        size="lg"
         footer={
           <>
             <div className="flex-1" />

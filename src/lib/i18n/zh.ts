@@ -1093,7 +1093,7 @@ export const zh = {
   "reg.defaultNamespacePh": "例如 myteam",
   "reg.defaultNamespaceHint":
     "推送镜像时仓库名预填为「命名空间/仓库名」，推送弹窗内仍可自由修改",
-  "reg.skipTls": "测试连接时跳过 TLS 证书校验（自签名证书用，仅作用于测试，不影响推送）",
+  "reg.skipTls": "测试连接时跳过 TLS 证书校验",
   "reg.credentialValid": "凭据有效",
   "reg.viaHttp": "经 HTTP 访问",
   "reg.deleteTitle": "删除仓库凭据",

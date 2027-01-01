@@ -1156,8 +1156,7 @@ export const en: Record<MsgKey, string> = {
   "reg.defaultNamespacePh": "e.g. myteam",
   "reg.defaultNamespaceHint":
     "Pre-fills the repository field as \"namespace/repo\" when pushing; you can still edit it freely in the push dialog",
-  "reg.skipTls":
-    "Skip TLS certificate verification when testing (for self-signed certificates; affects testing only, not pushing)",
+  "reg.skipTls": "Skip TLS certificate verification when testing",
   "reg.credentialValid": "Credential valid",
   "reg.viaHttp": "Over HTTP",
   "reg.deleteTitle": "Delete registry credential",

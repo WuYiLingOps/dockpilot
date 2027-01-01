@@ -328,6 +328,8 @@ export function SshKeySettings() {
       <Modal
         open={keyDraft !== null}
         title={keyDraft?.id ? t("ssh.editKeyTitle") : t("ssh.importKeyTitle")}
+        icon={<KeyRound size={18} />}
+        size="sm"
         onClose={() => setKeyDraft(null)}
         footer={
           <>
@@ -368,7 +370,11 @@ export function SshKeySettings() {
                 className="flex-1 font-mono"
                 spellCheck={false}
               />
-              <Button variant="outline" onClick={() => void pickKeyFile()}>
+              <Button
+                variant="outline"
+                className="h-8 shrink-0 whitespace-nowrap px-2 text-[12px]"
+                onClick={() => void pickKeyFile()}
+              >
                 {t("compose.chooseFile")}
               </Button>
             </div>
@@ -444,6 +450,8 @@ export function SshKeySettings() {
       <Modal
         open={identityDraft !== null}
         title={identityDraft?.id ? t("ssh.editIdentityTitle") : t("ssh.newIdentityTitle")}
+        icon={<UserRound size={18} />}
+        size="sm"
         onClose={() => setIdentityDraft(null)}
         footer={
           <>
