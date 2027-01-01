@@ -42,7 +42,7 @@ export function NetworkList({
           <div
             key={n.id || n.name}
             onClick={() => onOpen(n.name)}
-            className={`${NETWORK_GRID} group cursor-pointer border-b border-edge/60 px-4 py-2.5 transition-colors last:border-0 hover:bg-hover mobile:block mobile:px-3.5 mobile:py-3`}
+            className={`${NETWORK_GRID} group relative cursor-pointer border-b border-edge/60 px-4 py-2.5 transition-colors last:border-0 hover:bg-hover mobile:flex mobile:flex-col mobile:items-stretch mobile:justify-center mobile:px-3.5 mobile:py-3`}
           >
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
@@ -77,7 +77,8 @@ export function NetworkList({
               {n.enable_ipv6 && <Badge tone="accent">IPv6</Badge>}
               {!n.built_in && !n.enable_ipv6 && <span className="text-fg3">—</span>}
             </div>
-            {/* 移动端次行：驱动/范围/子网/容器/标签（桌面隐藏） */}
+            {/* 移动端次行：驱动/范围/子网/容器/标签（桌面隐藏）；与卷卡片同款，
+                名称块与次行整体垂直居中、水平左对齐，删除键绝对定位右缘居中 */}
             <div className="hidden mobile:mt-1.5 mobile:flex mobile:min-w-0 mobile:flex-wrap mobile:items-center mobile:gap-2 mobile:text-[11px] mobile:text-fg3">
               <span className="font-mono">{n.driver}</span>
               <span>{n.scope || "-"}</span>
@@ -89,7 +90,7 @@ export function NetworkList({
               {n.enable_ipv6 && <Badge tone="accent">IPv6</Badge>}
             </div>
             <div
-              className="flex items-center justify-end opacity-0 transition-opacity duration-150 group-hover:opacity-100 mobile:opacity-100"
+              className="flex items-center justify-end opacity-0 transition-opacity duration-150 group-hover:opacity-100 mobile:absolute mobile:inset-y-0 mobile:right-3 mobile:opacity-100"
               onClick={(e) => e.stopPropagation()}
               data-no-drag
             >

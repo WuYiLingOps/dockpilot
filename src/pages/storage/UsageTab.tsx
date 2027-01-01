@@ -123,8 +123,9 @@ export function UsageTab({
                 className="rounded-btn px-2 py-1.5 transition-colors hover:bg-hover mobile:rounded-2xl mobile:bg-panel2 mobile:px-3 mobile:py-2.5"
               >
                 {/* 桌面：单行 flex（描述 | 徽章 | 时间 | 大小）；移动端：描述+时间+大小
-                    首行、徽章组换行占第二行（flex-wrap），避免徽章文字竖排折行 */}
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-btn px-2 py-1.5 transition-colors hover:bg-hover mobile:px-3 mobile:py-2.5">
+                    首行、徽章组换行占第二行（flex-wrap），避免徽章文字竖排折行；
+                    行内容垂直居中（同卷卡片居中样式） */}
+                <div className="flex flex-wrap items-center content-center gap-x-3 gap-y-1.5 rounded-btn px-2 py-1.5 transition-colors hover:bg-hover mobile:justify-center mobile:px-3 mobile:py-2.5">
                   <span
                     className="min-w-0 flex-1 truncate font-mono text-[12px] text-fg2 mobile:basis-[calc(100%-130px)] mobile:text-[13px]"
                     title={b.description || b.id}
