@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link2, Trash2, Unlink2 } from "lucide-react";
+import { Link2, Network as NetworkIcon, Trash2, Unlink2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../lib/api";
 import { useT } from "../../lib/i18n";
@@ -54,7 +54,12 @@ export function NetworkDetailModal({
   );
 
   return (
-    <Modal open size="lg" title={t("st.netDetailTitle")} onClose={onClose}
+    <Modal
+      open
+      title={t("st.netDetailTitle")}
+      icon={<NetworkIcon size={18} />}
+      size="sm"
+      onClose={onClose}
       footer={
         <>
           <Button

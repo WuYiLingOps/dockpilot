@@ -1,4 +1,4 @@
-import { Trash2 } from "lucide-react";
+import { HardDrive, Trash2 } from "lucide-react";
 import { formatBytes } from "../../lib/format";
 import { useT } from "../../lib/i18n";
 import type { VolumeDto } from "../../types/docker";
@@ -20,6 +20,8 @@ export function VolumeDetailModal({
     <Modal
       open
       title={t("st.volumeDetailTitle")}
+      icon={<HardDrive size={18} />}
+      size="sm"
       onClose={onClose}
       footer={
         <>
