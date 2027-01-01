@@ -11,7 +11,7 @@
  * 弹出栈顶 handler 执行；栈空时 dispatch `dockpilot-exit-request` 回
  * androidPlatform 显式 exit(0)。
  */
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 export type BackEntry = { id: number; handler: () => void };
 
@@ -22,14 +22,19 @@ export const NavStackContext = createContext<{
 }>({ pushBack: () => () => {}, popBack: () => {}, stackDepth: 0 });
 
 /** 压入返回处理器：组件卸载时自动弹出（返回注销函数）；
- *  active=false 时挂起（如弹窗关闭期间），不占用栈 */
+ *  active=false 时挂起（如弹窗关闭期间），不占用栈。
+ *
+ *  handler 允许是动态闭包（如依赖组件状态的按层级切换行为）：入栈的是
+ *  读 ref 的稳定壳，每次触发取最新 handler——否则 effect 不重挂时栈里
+ *  一直是首次捕获的旧闭包，出现"内容页按返回却直接关弹窗"的过期闭包 */
 export function useBackHandler(handler: () => void, active = true): void {
   const { pushBack } = useContext(NavStackContext);
+  const handlerRef = useRef(handler);
+  handlerRef.current = handler;
+
   useEffect(() => {
     if (!active) return;
-    return pushBack(handler);
-    // handler 由调用方保证稳定（或经 ref 转发）；变更时重挂
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return pushBack(() => handlerRef.current());
   }, [pushBack, active]);
 }
 
