@@ -396,16 +396,16 @@ export function SettingsDialog({
     }
   }, [open]);
 
-  // Android 返回键：内容页先回分类列表，列表页关闭弹窗（与页面层级一致）
+  // Android 返回键：层级 = 栈条目。内容页压两层（回列表 + 关弹窗），
+  // 列表页仅一层（关弹窗）——返回键逐层弹出，不会跳层或误退
   useBackHandler(
-    isAndroid && mobileInCategory
-      ? () => {
-          setMobileInCategory(false);
-          setSearch("");
-        }
-      : onClose,
-    open,
+    () => {
+      setMobileInCategory(false);
+      setSearch("");
+    },
+    open && isAndroid && mobileInCategory,
   );
+  useBackHandler(onClose, open);
 
   // 镜像加速面向 Linux 本机 daemon（/etc/docker/daemon.json），Windows/Android 隐藏
   const available = CATEGORIES.filter(

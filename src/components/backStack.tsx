@@ -30,7 +30,11 @@ export const NavStackContext = createContext<{
 export function useBackHandler(handler: () => void, active = true): void {
   const { pushBack } = useContext(NavStackContext);
   const handlerRef = useRef(handler);
-  handlerRef.current = handler;
+  useEffect(() => {
+    // 每次渲染后同步最新 handler（并发模式下 render 可能被丢弃，
+    // 赋值放 effect 保证栈里读到的总是已提交的版本）
+    handlerRef.current = handler;
+  }, [handler]);
 
   useEffect(() => {
     if (!active) return;
@@ -42,6 +46,10 @@ export function useBackHandler(handler: () => void, active = true): void {
  *  覆盖 scope 决定事件处理的组件树范围（App 的 Android 分支根部） */
 export function BackStackProvider({ children }: { children: React.ReactNode }) {
   const [stack, setStack] = useState<BackEntry[]>([]);
+  // 最新栈的 ref：事件监听只挂一次，避免 stack.length 进依赖导致
+  // 监听器频繁重挂（每次 push/pop），也消除闭包读到过期长度的问题
+  const stackRef = useRef<BackEntry[]>([]);
+  stackRef.current = stack;
 
   const pushBack = useCallback((handler: () => void) => {
     const id = Date.now() + Math.random();
@@ -60,9 +68,10 @@ export function BackStackProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  // dockpilot-back 监听只挂一次（读 stackRef），不随 push/pop 重挂
   useEffect(() => {
     const onAndroidBack = () => {
-      if (stack.length > 0) {
+      if (stackRef.current.length > 0) {
         popBack();
         return;
       }
@@ -71,7 +80,7 @@ export function BackStackProvider({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener("dockpilot-back", onAndroidBack);
     return () => window.removeEventListener("dockpilot-back", onAndroidBack);
-  }, [stack.length, popBack]);
+  }, [popBack]);
 
   return (
     <NavStackContext.Provider
