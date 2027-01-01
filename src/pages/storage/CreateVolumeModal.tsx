@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { HardDrive } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "../../lib/api";
@@ -57,6 +58,7 @@ export function CreateVolumeModal({ open, onClose }: { open: boolean; onClose: (
     <Modal
       open={open}
       title={t("st.createVolumeTitle")}
+      icon={<HardDrive size={20} />}
       onClose={onClose}
       footer={
         <>
@@ -70,6 +72,7 @@ export function CreateVolumeModal({ open, onClose }: { open: boolean; onClose: (
       }
     >
       <div className="space-y-3">
+        <p className="text-[12px] leading-5 text-fg2 mobile:text-[13px]">{t("st.createVolumeIntro")}</p>
         <div>
           <div className="mb-1 text-[12px] font-medium text-fg2">{t("st.name")}</div>
           <Input

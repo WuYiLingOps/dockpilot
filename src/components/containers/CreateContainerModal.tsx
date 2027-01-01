@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardPaste, Plus, Trash2 } from "lucide-react";
+import { Box, ClipboardPaste, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useT } from "../../lib/i18n";
@@ -363,6 +363,7 @@ export function CreateContainerModal({
     <Modal
       open={open}
       title={t("cc.title")}
+      icon={<Box size={20} />}
       onClose={close}
       size="lg"
       footer={
@@ -381,6 +382,7 @@ export function CreateContainerModal({
       }
     >
       <div className="max-h-[62vh] space-y-4 overflow-y-auto pr-1">
+        <p className="text-[12px] leading-5 text-fg2 mobile:text-[13px]">{t("cc.intro")}</p>
         <Section title={t("cc.basics")}>
           <div className="grid grid-cols-[1.6fr_1fr] gap-2">
             <div>

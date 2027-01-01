@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, XCircle } from "lucide-react";
+import { CheckCircle2, Download, XCircle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useT } from "../../lib/i18n";
@@ -121,6 +121,7 @@ export function PullModal({ open, onClose }: { open: boolean; onClose: () => voi
     <Modal
       open={open}
       title={t("img.pullTitle")}
+      icon={<Download size={20} />}
       onClose={close}
       footer={
         <>
@@ -140,13 +141,14 @@ export function PullModal({ open, onClose }: { open: boolean; onClose: () => voi
         </>
       }
     >
+      <p className="text-[12px] leading-5 text-fg2 mobile:text-[13px]">{t("img.pullIntro")}</p>
       <Input
         value={image}
         onChange={(e) => setImage(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && start()}
         placeholder={t("img.pullPlaceholder")}
         disabled={running}
-        className="w-full font-mono"
+        className="mt-3 w-full font-mono"
         autoFocus
       />
       {name && (

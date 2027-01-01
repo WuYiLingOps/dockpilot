@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Network } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "../../lib/api";
@@ -68,6 +69,7 @@ export function CreateNetworkModal({ open, onClose }: { open: boolean; onClose: 
       open={open}
       size="lg"
       title={t("st.createNetwork")}
+      icon={<Network size={20} />}
       onClose={onClose}
       footer={
         <>
@@ -81,6 +83,7 @@ export function CreateNetworkModal({ open, onClose }: { open: boolean; onClose: 
       }
     >
       <div className="space-y-3">
+        <p className="text-[12px] leading-5 text-fg2 mobile:text-[13px]">{t("st.createNetworkIntro")}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <div className="mb-1 text-[12px] font-medium text-fg2">{t("st.name")}</div>

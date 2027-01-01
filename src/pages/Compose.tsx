@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  FilePlus2,
   Layers,
   LayoutGrid,
   LayoutList,
@@ -412,6 +413,7 @@ function AddComposeModal({
     <Modal
       open={open}
       title={t("compose.addProject")}
+      icon={<FilePlus2 size={20} />}
       onClose={onClose}
       footer={
         <>
@@ -535,6 +537,7 @@ function ScanDirsModal({ open, onClose }: { open: boolean; onClose: () => void }
     <Modal
       open={open}
       title={t("compose.scanTitle")}
+      icon={<ScanSearch size={20} />}
       onClose={onClose}
       footer={
         <>
