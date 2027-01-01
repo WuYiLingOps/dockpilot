@@ -5,9 +5,9 @@ import {
   IconButton,
   PortChips,
   Spinner,
+  StateBadge,
   StatusDot,
   cn,
-  statusColor,
 } from "../ui";
 import { isRunningLike } from "../../lib/format";
 import { useT } from "../../lib/i18n";
@@ -24,7 +24,7 @@ export function projectState(p: ComposeProjectDto): string {
 const MAX_SERVICE_ROWS = 4;
 
 /** 逐服务行：名称 + status 文案 + 端口；异常状态（非运行中）才显示色点——
-    正常态不打标，避免与左缘色条/项目级汇总重复成一片绿；点击直达容器详情 */
+    正常态不打标，避免与项目级状态胶囊重复成一片绿；点击直达容器详情 */
 function ServiceRow({
   s,
   clickable,
@@ -130,20 +130,16 @@ export function ComposeCard({
         pending && "border-warn/40",
       )}
     >
-      {/* 左缘状态色条：与状态点同色系 */}
-      <span
-        aria-hidden
-        className={cn("absolute inset-y-0 left-0 w-[3px]", statusColor(projectState(p)))}
-      />
-
-      {/* 头部：项目名 + 来源徽标 / pending 胶囊 + 运行汇总（项目级状态由左缘色条承载，不再放状态点） */}
+      {/* 头部：项目级状态胶囊 + 项目名 + 来源徽标 / pending 胶囊 + 运行汇总 */}
       <div className="flex min-w-0 items-center gap-2 pl-3.5 pr-3 pt-3">
         {pending ? (
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warn/10 px-2 py-0.5 text-[10.5px] font-medium leading-4 text-warn">
             <Spinner className="h-2.5 w-2.5" />
             {pendingText}
           </span>
-        ) : null}
+        ) : (
+          <StateBadge state={projectState(p)} />
+        )}
         <span className="truncate text-[13px] font-medium text-fg" title={p.name}>
           {p.name}
         </span>

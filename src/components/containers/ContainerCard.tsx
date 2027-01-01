@@ -15,7 +15,6 @@ import {
   Spinner,
   StateBadge,
   cn,
-  statusColor,
 } from "../ui";
 import {
   MobileActionSheet,
@@ -173,13 +172,7 @@ export function ContainerCard({
             isPending && "border-warn/40",
           )}
         >
-          {/* 左缘状态色条 */}
-          <span
-            aria-hidden
-            className={cn("absolute inset-y-0 left-0 w-1.5", statusColor(c.state))}
-          />
-
-          {/* 头部：名称大字 + ⋯ 菜单 */}
+          {/* 头部：名称大字 + ⋯ 菜单（状态由状态胶囊徽章承载） */}
           <div className="flex min-w-0 items-start gap-2 pl-4 pr-1.5 pt-3.5">
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-2">
@@ -304,13 +297,7 @@ export function ContainerCard({
         isPending && "border-warn/40",
       )}
     >
-      {/* 左缘状态色条：与状态点同色系，扫一眼凭颜色分辨状态 */}
-      <span
-        aria-hidden
-        className={cn("absolute inset-y-0 left-0 w-[3px]", statusColor(c.state))}
-      />
-
-      {/* 头部：状态 + 名称 + 健康徽章 + compose 项目徽章 */}
+      {/* 头部：状态胶囊 + 名称 + 健康徽章 + compose 项目徽章 */}
       <div className="flex min-w-0 items-center gap-1.5 pl-3.5 pr-3 pt-3">
         {isPending ? (
           <>

@@ -70,7 +70,8 @@ export function IconButton({
 }
 
 /* ---------------------------------------------------------------- */
-/* 状态 — 圆点 + 文字（OrbStack 主视觉），Badge 仅保留给端口等标签      */
+/* 状态 — 着色胶囊：状态色文字 + 10% 底 + 同色圆点（卡片左缘色条      */
+/* 移除后，状态色统一由胶囊承载），Badge 仅保留给端口等标签           */
 /* ---------------------------------------------------------------- */
 
 const STATE_KEYS: Record<string, MsgKey> = {
@@ -98,6 +99,11 @@ export function statusColor(state: string): string {
   return { ok: "bg-ok", warn: "bg-warn", accent: "bg-accent", err: "bg-err", fg3: "bg-fg3" }[tone] ?? "bg-fg3";
 }
 
+/** 状态 → 胶囊色调（文字/底色/圆点共用），未知状态回落灰；与 STATE_TONE 同源 */
+export function statePillTone(state: string): "ok" | "warn" | "accent" | "err" | "fg3" {
+  return (STATE_TONE[state] as "ok" | "warn" | "accent" | "err" | "fg3") ?? "fg3";
+}
+
 export function statusText(state: string): string {
   const key = STATE_KEYS[state];
   return key ? t(key) : state || t("state.unknown");
@@ -118,9 +124,23 @@ export function StatusDot({
   );
 }
 
+/** 状态胶囊徽章：状态色文字 + 10% 浅底 + 同色圆点，卡片与详情页统一的状态载体 */
 export function StateBadge({ state }: { state: string }) {
+  const tone = statePillTone(state);
+  const tones: Record<string, string> = {
+    ok: "bg-ok/10 text-ok",
+    warn: "bg-warn/10 text-warn",
+    accent: "bg-accent/10 text-accent",
+    err: "bg-err/10 text-err",
+    fg3: "bg-fg3/10 text-fg2",
+  };
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[12px] font-medium text-fg2">
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[12px] font-medium leading-4",
+        tones[tone],
+      )}
+    >
       <StatusDot state={state} />
       {statusText(state)}
     </span>
