@@ -103,14 +103,16 @@ export function LogsView({ id }: { id: string }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {/* 工具栏：桌面单行；移动端不锁高度（flex-wrap 换行），避免 44px 控件
+          溢出 h-10 盒子压到日志区（换行后两行高 ~96px 由内容自然撑开） */}
       <div
-        className="flex h-10 shrink-0 flex-wrap items-center gap-3 border-b border-edge bg-panel px-4"
+        className="flex h-10 shrink-0 flex-wrap items-center gap-3 border-b border-edge bg-panel px-4 mobile:h-auto mobile:min-h-10 mobile:flex-wrap mobile:gap-x-3 mobile:gap-y-1 mobile:px-3 mobile:py-1.5"
         data-no-drag
       >
         <Select
           value={tail}
           onChange={(e) => setTail(e.target.value)}
-          className="w-32"
+          className="w-32 mobile:w-28"
         >
           <option value="100">{t("logs.tail", { n: 100 })}</option>
           <option value="1000">{t("logs.tail", { n: 1000 })}</option>
@@ -143,22 +145,24 @@ export function LogsView({ id }: { id: string }) {
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           placeholder={t("appLog.filterPlaceholder")}
-          className="ml-auto h-7 w-44"
+          className="ml-auto h-7 w-44 mobile:ml-0 mobile:w-full mobile:flex-1"
         />
-        <Button variant="ghost" className="h-7" onClick={() => setLines([])}>
-          <Eraser size={14} />
-          {t("logs.clear")}
-        </Button>
-        <Button
-          variant="ghost"
-          className="h-7"
-          title={t("logs.exportTitle")}
-          disabled={exporting}
-          onClick={() => void exportLogs()}
-        >
-          <Download size={14} />
-          {t("appLog.export")}
-        </Button>
+        <div className="ml-auto flex items-center gap-1 mobile:ml-0">
+          <Button variant="ghost" className="h-7" onClick={() => setLines([])}>
+            <Eraser size={14} />
+            {t("logs.clear")}
+          </Button>
+          <Button
+            variant="ghost"
+            className="h-7"
+            title={t("logs.exportTitle")}
+            disabled={exporting}
+            onClick={() => void exportLogs()}
+          >
+            <Download size={14} />
+            {t("appLog.export")}
+          </Button>
+        </div>
       </div>
 
       <div

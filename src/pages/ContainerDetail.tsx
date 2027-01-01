@@ -269,8 +269,10 @@ export function ContainerDetail({
         )}
       </div>
 
-      {/* Tab 栏：移动端横滑（shrink-0 防挤压），桌面自适应 */}
-      <div className="flex h-11 shrink-0 items-center border-b border-edge bg-panel px-4 mobile:overflow-x-auto mobile:px-3">
+      {/* Tab 栏：桌面自适应单行；移动端 h-14 容纳加大后的 48px 胶囊不裁边，
+          横向滚动由 SegmentedControl 自身（max-w-full + overflow-x-auto）承载，
+          外层不再开滚动容器——overflow-x 非 visible 会连带裁切胶囊上下圆弧 */}
+      <div className="flex h-11 shrink-0 items-center border-b border-edge bg-panel px-4 mobile:h-14 mobile:px-3">
         <SegmentedControl
           options={TABS.map(({ key, labelKey }) => ({ key, label: t(labelKey) }))}
           value={tab}

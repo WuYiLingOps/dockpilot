@@ -315,14 +315,15 @@ export function TerminalView({ id, running }: { id: string; running: boolean }) 
 
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {/* 工具栏：桌面单行 h-10；移动端不锁高度（44px 控件 + 断开徽章可换行） */}
       <div
-        className="flex h-10 shrink-0 items-center gap-3 border-b border-edge bg-panel px-4"
+        className="flex h-10 shrink-0 items-center gap-3 border-b border-edge bg-panel px-4 mobile:h-auto mobile:min-h-10 mobile:flex-wrap mobile:gap-x-2.5 mobile:gap-y-1 mobile:px-3 mobile:py-1.5"
         data-no-drag
       >
         <Select
           value={shell}
           onChange={(e) => setShell(e.target.value)}
-          className="w-28"
+          className="w-28 mobile:w-24"
         >
           <option value="bash">bash</option>
           <option value="sh">sh</option>
@@ -336,8 +337,10 @@ export function TerminalView({ id, running }: { id: string; running: boolean }) 
           <RotateCw size={14} />
           {t("term.reconnect")}
         </Button>
-        {phase === "connecting" && <Badge tone="warn">{t("term.connectingBadge")}</Badge>}
-        {phase === "ended" && <Badge tone="err">{t("term.disconnectedBadge")}</Badge>}
+        <div className="ml-auto flex min-w-0 items-center gap-1.5">
+          {phase === "connecting" && <Badge tone="warn">{t("term.connectingBadge")}</Badge>}
+          {phase === "ended" && <Badge tone="err">{t("term.disconnectedBadge")}</Badge>}
+        </div>
       </div>
       <div className="min-h-0 flex-1 p-4">
         <div
