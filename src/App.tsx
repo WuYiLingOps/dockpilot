@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Container, FlaskConical, Settings as SettingsIcon, TriangleAlert } from "lucide-react";
 import { Sidebar, type PageKey } from "./components/Sidebar";
 import { MobileShell } from "./components/MobileShell";
+import { BackStackProvider, useBackHandler } from "./components/backStack";
 import { WindowControls } from "./components/TitleBar";
 import { AppLogViewer } from "./components/AppLogViewer";
 import { ClosePromptDialog } from "./components/ClosePromptDialog";
@@ -139,6 +140,19 @@ function DemoDataBanner() {
       <span className="min-w-0 flex-1 truncate">{t("app.demoDataBanner")}</span>
     </div>
   );
+}
+
+/** 详情页返回键接入（Android）：详情页/编排详情打开时注册返回 handler，
+ *  返回键回列表页而非退出应用。独立小组件以条件化使用 hook */
+function DetailBackHandler({
+  active,
+  onBack,
+}: {
+  active: boolean;
+  onBack: () => void;
+}) {
+  useBackHandler(onBack, active);
+  return null;
 }
 
 export default function App() {
@@ -297,6 +311,9 @@ export default function App() {
   if (isAndroid) {
     return (
       <div className="relative h-full bg-canvas text-fg">
+        {/* 返回栈根部：包住 Shell 与兄弟弹窗（Settings/Connection），
+            否则弹窗在 Provider 外拿到空实现，返回键误判栈空直接退出 */}
+        <BackStackProvider>
         <MobileShell
           page={page}
           onPage={(p) => {
@@ -309,6 +326,14 @@ export default function App() {
           refreshing={false}
         >
           {pageContent}
+          {/* 详情页（容器/编排）打开时返回键回列表 */}
+          <DetailBackHandler
+            active={!!(selectedId || (page === "compose" && selectedProject))}
+            onBack={() => {
+              if (page === "compose" && selectedProject) setSelectedProject(null);
+              else setSelectedId(null);
+            }}
+          />
           {demoOn && <DemoDataBanner />}
           {!demoOn && info.isError && (
             <DisconnectedOverlay
@@ -339,6 +364,7 @@ export default function App() {
           initialCategory={settingsDlg.category}
           onClose={() => setSettingsDlg({ open: false })}
         />
+        </BackStackProvider>
       </div>
     );
   }

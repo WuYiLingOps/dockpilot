@@ -9,6 +9,7 @@ import { useEffect, useRef } from "react";
 import { withDragRegion } from "../lib/drag";
 import { t, useT } from "../lib/i18n";
 import type { MsgKey } from "../lib/i18n/zh";
+import { useBackHandler } from "./backStack";
 import type { PortDto } from "../types/docker";
 
 export function cn(...parts: Array<string | false | null | undefined>): string {
@@ -492,6 +493,10 @@ export function Modal({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
+
+  // Android 返回键：弹窗打开期间注册返回 handler（后进先出），返回键关闭
+  // 弹窗而不是退出应用；桌面端无 dockpilot-back 事件，注册无副作用
+  useBackHandler(onClose, open);
 
   const t = useT();
   if (!open) return null;

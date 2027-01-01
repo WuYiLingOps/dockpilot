@@ -9,6 +9,7 @@ import { formatBytes } from "../lib/format";
 import { t, useT } from "../lib/i18n";
 import type { MsgKey } from "../lib/i18n/zh";
 import type { AppLogEntry, LogFileMeta } from "../types/diagnostics";
+import { useBackHandler } from "./backStack";
 import { Button, CheckDot, IconButton, Input, SegmentedControl, Select } from "./ui";
 import { cn } from "./ui";
 
@@ -60,6 +61,8 @@ function levelClass(level: string): string {
  */
 export function AppLogViewer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
+  // Android 返回键关闭查看器（它盖在弹窗之上，返回优先关它）
+  useBackHandler(onClose, open);
   const [files, setFiles] = useState<LogFileMeta[]>([]);
   const [file, setFile] = useState("dockpilot.log");
   const [level, setLevel] = useState<LevelFilter>("all");

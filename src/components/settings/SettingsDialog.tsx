@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import appIcon from "../../../design/app-icon.png";
+import { useBackHandler } from "../backStack";
 import { api } from "../../lib/api";
 import {
   checkNow,
@@ -394,6 +395,17 @@ export function SettingsDialog({
       setMobileInCategory(false);
     }
   }, [open]);
+
+  // Android 返回键：内容页先回分类列表，列表页关闭弹窗（与页面层级一致）
+  useBackHandler(
+    isAndroid && mobileInCategory
+      ? () => {
+          setMobileInCategory(false);
+          setSearch("");
+        }
+      : onClose,
+    open,
+  );
 
   // 镜像加速面向 Linux 本机 daemon（/etc/docker/daemon.json），Windows/Android 隐藏
   const available = CATEGORIES.filter(

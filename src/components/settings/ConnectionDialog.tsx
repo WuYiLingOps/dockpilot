@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { useEffect } from "react";
+import { useBackHandler } from "../backStack";
 import { useT } from "../../lib/i18n";
 import { IconButton } from "../ui";
 import { ConnectionSettings } from "./ConnectionSettings";
@@ -11,6 +12,8 @@ import { ConnectionSettings } from "./ConnectionSettings";
  */
 export function ConnectionDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
+  // Android 返回键关闭弹窗（不退出应用）
+  useBackHandler(onClose, open);
   // Esc 关闭；使用日志查看器在前台时让位（与设置弹窗同一约定）
   useEffect(() => {
     if (!open) return;

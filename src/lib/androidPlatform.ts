@@ -38,11 +38,18 @@ function setupVisibilityRevalidate(queryClient: QueryClient): () => void {
   return () => document.removeEventListener("visibilitychange", onVisible);
 }
 
-/** 返回键导航（P1-8）：P2-2 MobileShell 引入导航栈后，由导航层注册真正的
- *  逐级返回 handler；当前先注册根级兜底——直接退出应用 */
+/**
+ * 返回键导航（P1-8 / P2-2）：系统返回键经 Tauri back-button 事件转发给
+ * 前端导航层处理——MobileShell 的返回栈（连接面板 → 弹窗 → 详情页逐级
+ * 出栈），栈空时由导航层 dispatch `dockpilot-exit-request` 回到这里退出。
+ * Tauri 的 back-button 是通知型事件（无法在前端取消默认行为），所以
+ * "退出"必须由前端在确认无拦截层后显式调用，不能留在本兜底里。
+ */
 function setupBackButton(): void {
   onBackButtonPress(() => {
-    // TODO(P2-2): 导航栈非空时逐级返回；栈空才退出
+    window.dispatchEvent(new CustomEvent("dockpilot-back"));
+  });
+  window.addEventListener("dockpilot-exit-request", () => {
     void exit(0);
   });
 }

@@ -1,11 +1,12 @@
 /**
  * 移动端 Shell（P2-2）：Android 的应用框架层——顶部状态栏 + 页面内容区 +
- * 底部标签导航 + 「更多」面板。桌面端不渲染本组件（App.tsx 按平台分支）。
+ * 底部标签导航 + 连接切换面板。桌面端不渲染本组件（App.tsx 按平台分支）。
  *
- * 导航栈：push/pop 驱动详情页与全屏弹层，系统返回键经 androidPlatform 的
- * onBackButtonPress 触发 popBack（P1-8 根级兜底在栈空时才退出应用）。
+ * 返回键：BackStackProvider（App Android 分支根部）统一持有返回栈，
+ * 本组件的连接面板经 useBackHandler 注册关闭 handler，与弹窗/详情页
+ * 一起后进先出；栈空由 Provider 请求退出（dockpilot-exit-request）。
  */
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Boxes,
@@ -23,6 +24,7 @@ import {
 import { api } from "../lib/api";
 import { useT, type TFunc } from "../lib/i18n";
 import { cn, Spinner, StatusDot } from "./ui";
+import { useBackHandler } from "./backStack";
 import { activeConnection, displayConnName, useSettings, useSwitchConnection } from "../lib/settings";
 import type { ConnectionKind } from "../types/settings";
 import type { PageKey } from "./Sidebar";
@@ -49,26 +51,10 @@ const KIND_ICON: Record<ConnectionKind, typeof Boxes> = {
 // ---------------------------------------------------------------------------
 // 导航栈：Shell 内的逐级返回（详情页 / 全屏弹层）。页面级状态由 App 持有，
 // 这里仅维护「返回处理器」栈——每层 UI 可压入自己的关闭逻辑
+
 // ---------------------------------------------------------------------------
 
-type BackEntry = { id: number; handler: () => void };
 
-const NavStackContext = createContext<{
-  pushBack: (handler: () => void) => () => void;
-  popBack: () => void;
-  stackDepth: number;
-}>({ pushBack: () => () => {}, popBack: () => {}, stackDepth: 0 });
-
-/** 压入返回处理器：组件卸载时自动弹出（返回注销函数） */
-export function useBackHandler(handler: () => void, active = true): void {
-  const { pushBack } = useContext(NavStackContext);
-  useEffect(() => {
-    if (!active) return;
-    return pushBack(handler);
-    // handler 由调用方保证稳定（或经 ref 转发）；变更时重挂
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pushBack, active]);
-}
 
 // ---------------------------------------------------------------------------
 // Shell
@@ -92,51 +78,16 @@ export function MobileShell({
 }) {
   const t = useT();
   const [connOpen, setConnOpen] = useState(false);
-  const [backStack, setBackStack] = useState<BackEntry[]>([]);
 
-  const pushBack = useCallback((handler: () => void) => {
-    const id = Date.now() + Math.random();
-    setBackStack((s) => [...s, { id, handler }]);
-    return () => setBackStack((s) => s.filter((e) => e.id !== id));
-  }, []);
-  const popBack = useCallback(() => {
-    setBackStack((s) => {
-      const last = s[s.length - 1];
-      if (last) {
-        // 栈顶处理器负责自己的状态收尾；弹出后由系统决定是否退出
-        setTimeout(() => last.handler(), 0);
-        return s.slice(0, -1);
-      }
-      return s;
-    });
-  }, []);
+  // 连接面板打开时注册返回 handler：返回键先关面板（后进先出）
+  useBackHandler(() => setConnOpen(false), connOpen);
 
-  // 导航栈接入系统返回键：经 window 事件桥接 androidPlatform 的根级兜底。
-  // 栈非空时拦截（dispatchEvent 返回 false 阻止默认退出）
   // 设置弹窗「切换连接」入口 → 唤起本 Shell 的连接面板（经事件桥解耦）
   useEffect(() => {
     const open = () => setConnOpen(true);
     window.addEventListener("dockpilot-open-connections", open);
     return () => window.removeEventListener("dockpilot-open-connections", open);
   }, []);
-
-  useEffect(() => {
-    const onAndroidBack = () => {
-      if (connOpen) {
-        setConnOpen(false);
-        return true;
-      }
-      if (backStack.length > 0) {
-        popBack();
-        return true;
-      }
-      return false; // 栈空：交给根级兜底（退出应用）
-    };
-    window.addEventListener("dockpilot-back", () => {
-      onAndroidBack();
-    });
-    return () => window.removeEventListener("dockpilot-back", () => {});
-  }, [connOpen, backStack.length, popBack]);
 
   const settingsQuery = useQuery({
     queryKey: ["settings"],
@@ -151,8 +102,7 @@ export function MobileShell({
   };
 
   return (
-    <NavStackContext.Provider value={{ pushBack, popBack, stackDepth: backStack.length }}>
-      <div className="flex h-full flex-col bg-canvas text-fg">
+    <div className="flex h-full flex-col bg-canvas text-fg">
                 {/* 顶部栏：连接状态 + 刷新（安全区避让；移动端唯一全局栏） */}
         <header
           className="flex shrink-0 items-center gap-2 bg-canvas px-4 pt-2 pb-1"
@@ -210,7 +160,6 @@ export function MobileShell({
           <MobileConnectionSheet onClose={() => setConnOpen(false)} />
         )}
       </div>
-    </NavStackContext.Provider>
   );
 }
 
