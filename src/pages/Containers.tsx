@@ -419,6 +419,8 @@ export function Containers({
       <Modal
         open={pendingDelete !== null}
         title={t("containers.deleteConfirmTitle")}
+        icon={<Trash2 size={18} />}
+        size="sm"
         onClose={() => setPendingDelete(null)}
         footer={
           <>

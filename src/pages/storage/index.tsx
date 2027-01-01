@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eraser, Plus } from "lucide-react";
+import { Eraser, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../lib/api";
 import { formatBytes } from "../../lib/format";
@@ -263,6 +263,8 @@ export function Storage({
       <Modal
         open={pendingDeleteVol !== null}
         title={t("st.deleteVolumeTitle")}
+        icon={<Trash2 size={18} />}
+        size="sm"
         onClose={() => setPendingDeleteVol(null)}
         footer={
           <>
@@ -301,6 +303,8 @@ export function Storage({
       <Modal
         open={pendingDeleteNet !== null}
         title={t("st.deleteNetworkTitle")}
+        icon={<Trash2 size={18} />}
+        size="sm"
         onClose={() => setPendingDeleteNet(null)}
         footer={
           <>

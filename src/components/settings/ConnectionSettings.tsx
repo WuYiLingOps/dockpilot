@@ -873,6 +873,8 @@ export function ConnectionSettings() {
       <Modal
         open={confirmDelete !== null}
         title={t("conn.deleteTitle")}
+        icon={<Trash2 size={18} />}
+        size="sm"
         onClose={() => setConfirmDelete(null)}
         footer={
           <>

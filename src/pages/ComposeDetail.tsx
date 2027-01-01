@@ -308,6 +308,8 @@ export function ComposeDetail({
       <Modal
         open={downOpen}
         title={t("compose.downConfirmTitle")}
+        icon={<Trash2 size={18} />}
+        size="sm"
         onClose={() => setDownOpen(false)}
         footer={
           <>

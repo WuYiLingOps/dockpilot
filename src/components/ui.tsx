@@ -494,6 +494,7 @@ export function Modal({
   children,
   footer,
   size = "md",
+  contentCenter = false,
 }: {
   open: boolean;
   title: string;
@@ -504,6 +505,9 @@ export function Modal({
   footer?: ReactNode;
   /** sm：移动端居中小卡浮层（不全屏）；md：普通确认/输入弹窗；lg：宽表单弹窗 */
   size?: "sm" | "md" | "lg";
+  /** 移动端全屏形态下内容区垂直居中：内容少的确认类弹窗（删除确认等）
+      开启，避免一两行文字顶在上方、footer 吸底造成大片留白 */
+  contentCenter?: boolean;
 }) {
   useEffect(() => {
     if (!open) return;
@@ -552,7 +556,15 @@ export function Modal({
         >
           <div className="flex min-w-0 items-center gap-3">
             {icon && (
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-panel2 text-fg2 mobile:h-11 mobile:w-11 mobile:text-accent">
+              <span
+                className={cn(
+                  "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-panel2 text-fg2",
+                  // sm 小卡：图标与标题同行紧凑呈现；md/lg：移动端加大着色
+                  size === "sm"
+                    ? "h-9 w-9 text-accent"
+                    : "mobile:h-11 mobile:w-11 mobile:text-accent",
+                )}
+              >
                 {icon}
               </span>
             )}
@@ -567,6 +579,10 @@ export function Modal({
             "text-[13px] text-fg2",
             size !== "sm" &&
               "mobile:min-h-0 mobile:flex-1 mobile:overflow-y-auto mobile:px-5 mobile:py-4 mobile:text-[15px]",
+            // 确认类短内容弹窗：移动端全屏形态下垂直居中，消除 footer 上方的大片留白
+            contentCenter &&
+              size !== "sm" &&
+              "mobile:flex mobile:flex-col mobile:justify-center",
           )}
         >
           {children}

@@ -406,6 +406,8 @@ export function SshKeySettings() {
       <Modal
         open={confirmDeleteKey !== null}
         title={t("ssh.deleteKeyTitle")}
+        icon={<Trash2 size={18} />}
+        size="sm"
         onClose={() => setConfirmDeleteKey(null)}
         footer={
           <>
@@ -520,6 +522,8 @@ export function SshKeySettings() {
       <Modal
         open={confirmDeleteIdentity !== null}
         title={t("ssh.deleteIdentityTitle")}
+        icon={<Trash2 size={18} />}
+        size="sm"
         onClose={() => setConfirmDeleteIdentity(null)}
         footer={
           <>

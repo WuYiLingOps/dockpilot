@@ -320,6 +320,8 @@ export function ContainerDetail({
       <Modal
         open={confirmDelete}
         title={t("containers.deleteConfirmTitle")}
+        icon={<Trash2 size={18} />}
+        size="sm"
         onClose={() => setConfirmDelete(false)}
         footer={
           <>

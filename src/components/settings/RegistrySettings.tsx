@@ -414,6 +414,8 @@ export function RegistrySettings() {
       <Modal
         open={confirmDelete !== null}
         title={t("reg.deleteTitle")}
+        icon={<Trash2 size={18} />}
+        size="sm"
         onClose={() => setConfirmDelete(null)}
         footer={
           <>

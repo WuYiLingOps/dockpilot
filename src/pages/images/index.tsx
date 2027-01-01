@@ -659,6 +659,8 @@ export function Images({
       <Modal
         open={pendingDelete !== null}
         title={t("img.deleteConfirmTitle")}
+        icon={<Trash2 size={18} />}
+        size="sm"
         onClose={() => setPendingDelete(null)}
         footer={
           <>

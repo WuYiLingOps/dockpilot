@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Database, Eraser, HardDrive, Layers, PackageOpen } from "lucide-react";
+import { AlertTriangle, Database, Eraser, HardDrive, Layers, PackageOpen, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "../lib/api";
@@ -207,6 +207,8 @@ export function Cleanup() {
       <Modal
         open={confirmOpen}
         title={t("cleanup.confirmTitle")}
+        icon={<Trash2 size={18} />}
+        size="sm"
         onClose={() => setConfirmOpen(false)}
         footer={
           <>
