@@ -10,10 +10,8 @@ import type { NetworkDto, VolumeDto } from "../../types/docker";
 import {
   Button,
   ErrorNote,
-  IconButton,
   Modal,
   PageHeader,
-  RefreshIcon,
   SegmentedControl,
   Spinner,
 } from "../../components/ui";
@@ -114,9 +112,6 @@ export function Storage({
           ? t("st.usagePageDesc", { size: formatBytes(totalUsage) })
           : t("st.usageLoading");
 
-  const active =
-    tab === "volumes" ? volumes : tab === "networks" ? networks : df;
-
   return (
     <>
       <PageHeader title={t("nav.storage")} desc={desc}>
@@ -182,16 +177,12 @@ export function Storage({
                 {t("st.goCleanup")}
               </Button>
             )}
-            {/* 控件组整体右对齐，搜索框显隐 / 按钮文案宽度随 Tab 变化；
-                Tab 切换器必须紧贴右侧固定宽度的刷新按钮，位置才不随切换跳动 */}
+            {/* 控件组整体右对齐，搜索框显隐 / 按钮文案宽度随 Tab 变化 */}
             <SegmentedControl
               options={TABS.map(({ key, labelKey }) => ({ key, label: t(labelKey) }))}
               value={tab}
               onChange={onTab}
             />
-            <IconButton title={t("common.refresh")} onClick={() => void active.refetch()} className="h-8 w-8">
-              <RefreshIcon spinning={active.isFetching} size={15} />
-            </IconButton>
           </>
         )}
       </PageHeader>

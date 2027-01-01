@@ -17,13 +17,12 @@ import {
   Layers,
   Check,
   Network,
-  RefreshCw,
   Settings,
   ShieldCheck,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { useT, type TFunc } from "../lib/i18n";
-import { cn, Spinner, StatusDot } from "./ui";
+import { cn, StatusDot } from "./ui";
 import { useBackHandler } from "./backStack";
 import { activeConnection, displayConnName, useSettings, useSwitchConnection } from "../lib/settings";
 import type { ConnectionKind } from "../types/settings";
@@ -65,8 +64,6 @@ export function MobileShell({
   onPage,
   onOpenSettings,
   onManageConnections,
-  onRefresh,
-  refreshing,
   children,
 }: {
   page: PageKey;
@@ -75,8 +72,6 @@ export function MobileShell({
   onOpenSettings: () => void;
   /** 连接面板「管理连接…」入口：唤起完整连接管理弹窗（新建/编辑/删除） */
   onManageConnections: () => void;
-  onRefresh: () => void;
-  refreshing: boolean;
   children: React.ReactNode;
 }) {
   const t = useT();
@@ -120,15 +115,6 @@ export function MobileShell({
             kind={activeConn.data?.kind as ConnectionKind | undefined}
             connStatus={activeConn.data ? "running" : "exited"}
           />
-          <div className="flex-1" />
-          <button
-            type="button"
-            onClick={onRefresh}
-            className="mobile-pressable flex h-11 w-11 items-center justify-center rounded-full text-fg2 active:bg-hover"
-            aria-label={t("app.retryConnect")}
-          >
-            {refreshing ? <Spinner className="h-[18px] w-[18px]" /> : <RefreshCw size={20} strokeWidth={1.8} />}
-          </button>
         </header>
 
         {/* 内容区 */}

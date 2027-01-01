@@ -323,8 +323,6 @@ export default function App() {
           }}
           onOpenSettings={() => openSettings()}
           onManageConnections={() => setConnDlgOpen(true)}
-          onRefresh={() => void qc.invalidateQueries()}
-          refreshing={false}
         >
           {pageContent}
           {/* 详情页（容器/编排）打开时返回键回列表 */}

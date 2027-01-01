@@ -34,7 +34,6 @@ import {
   Modal,
   PageHeader,
   PortChips,
-  RefreshIcon,
   SearchInput,
   SegmentedControl,
   Select,
@@ -200,15 +199,6 @@ export function Containers({
               <Plus size={15} />
               {t("containers.createAction")}
             </Button>
-{!isAndroid && (
-            <IconButton
-              title={t("common.refresh")}
-              onClick={() => void query.refetch()}
-              className="h-8 w-8 mobile:h-11 mobile:w-11"
-            >
-              <RefreshIcon spinning={query.isFetching} size={15} />
-            </IconButton>
-          )}
           </div>
         </div>
 </PageHeader>

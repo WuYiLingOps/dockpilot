@@ -31,7 +31,6 @@ import {
   Input,
   Modal,
   PageHeader,
-  RefreshIcon,
   SearchInput,
   SegmentedControl,
   Spinner,
@@ -178,15 +177,6 @@ export function Compose({
               <Plus size={15} />
               {t("compose.addProject")}
             </Button>
-  {!isAndroid && (
-          <IconButton
-              title={t("common.refresh")}
-              onClick={() => void query.refetch()}
-              className="h-8 w-8 mobile:h-11 mobile:w-11"
-            >
-              <RefreshIcon spinning={query.isFetching} size={15} />
-            </IconButton>
-          )}
           </div>
         </div>
 </PageHeader>

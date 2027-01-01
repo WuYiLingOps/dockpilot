@@ -28,10 +28,8 @@ import type { PageKey } from "../components/Sidebar";
 import {
   Button,
   cn,
-  IconButton,
   Modal,
   PageHeader,
-  RefreshIcon,
   SegmentedControl,
   StatusDot,
   statusText,
@@ -509,7 +507,6 @@ export function Overview({
   const isAndroid = useIsAndroid();
   const [usageTab, setUsageTab] = useState<UsageTab>("containers");
   const [usageView, setUsageView] = useState<"treemap" | "list">("treemap");
-  const [refreshing, setRefreshing] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
 
   const last = history[history.length - 1];
@@ -584,18 +581,6 @@ export function Overview({
     return rows.filter(([, v]) => v);
     // lang：文案随语言切换重算（infoRows 的标签来自词典）
   }, [info.data, appVersion, now, lang, t]);
-
-  const refresh = async () => {
-    setRefreshing(true);
-    await Promise.allSettled([
-      info.refetch(),
-      stats.refetch(),
-      df.refetch(),
-      networks.refetch(),
-      containers.refetch(),
-    ]);
-    setRefreshing(false);
-  };
 
   const dfd = df.data;
   const d = info.data;
@@ -828,18 +813,7 @@ export function Overview({
 
   return (
     <>
-      <PageHeader title={t("nav.overview")} desc={t("overview.pageDesc")}>
-        {/* 移动端页头不放刷新（仪表盘已极简），桌面保留 */}
-        {!isAndroid && (
-          <IconButton
-            title={t("overview.refresh")}
-            onClick={() => void refresh()}
-            className={refreshing ? "text-accent" : ""}
-          >
-            <RefreshIcon spinning={refreshing} size={14} />
-          </IconButton>
-        )}
-      </PageHeader>
+      <PageHeader title={t("nav.overview")} desc={t("overview.pageDesc")} />
 
       {/* ===== 移动端仪表盘（参考图风格：状态卡/大数字卡/统计行）===== */}
       {isAndroid ? (

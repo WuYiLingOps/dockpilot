@@ -39,7 +39,6 @@ import {
   IconButton,
   Modal,
   PageHeader,
-  RefreshIcon,
   SearchInput,
   SegmentedControl,
   Select,
@@ -402,15 +401,6 @@ export function Images({
               <Download size={15} />
               {t("img.pullAction")}
             </Button>
-{!isAndroid && (
-            <IconButton
-              title={t("common.refresh")}
-              onClick={() => void query.refetch()}
-              className="h-8 w-8 mobile:h-11 mobile:w-11"
-            >
-              <RefreshIcon spinning={query.isFetching} size={15} />
-            </IconButton>
-          )}
           </div>
         </div>
 </PageHeader>
