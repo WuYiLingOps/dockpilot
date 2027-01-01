@@ -322,6 +322,7 @@ export default function App() {
             setSelectedProject(null);
           }}
           onOpenSettings={() => openSettings()}
+          onManageConnections={() => setConnDlgOpen(true)}
           onRefresh={() => void qc.invalidateQueries()}
           refreshing={false}
         >

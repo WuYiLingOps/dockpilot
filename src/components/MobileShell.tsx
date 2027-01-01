@@ -64,6 +64,7 @@ export function MobileShell({
   page,
   onPage,
   onOpenSettings,
+  onManageConnections,
   onRefresh,
   refreshing,
   children,
@@ -72,6 +73,8 @@ export function MobileShell({
   onPage: (p: PageKey) => void;
   /** 设置不是页面而是弹窗：More 面板的设置项由此回调唤起（与桌面侧栏一致） */
   onOpenSettings: () => void;
+  /** 连接面板「管理连接…」入口：唤起完整连接管理弹窗（新建/编辑/删除） */
+  onManageConnections: () => void;
   onRefresh: () => void;
   refreshing: boolean;
   children: React.ReactNode;
@@ -157,7 +160,10 @@ export function MobileShell({
 
         {/* 连接切换面板 */}
         {connOpen && (
-          <MobileConnectionSheet onClose={() => setConnOpen(false)} />
+          <MobileConnectionSheet
+            onClose={() => setConnOpen(false)}
+            onManage={onManageConnections}
+          />
         )}
       </div>
   );
@@ -221,7 +227,14 @@ function ConnectionChip({
 }
 
 /** 连接切换底部面板：列出全部连接 + 管理入口（复用 settings 数据） */
-function MobileConnectionSheet({ onClose }: { onClose: () => void }) {
+function MobileConnectionSheet({
+  onClose,
+  onManage,
+}: {
+  onClose: () => void;
+  /** 唤起完整连接管理弹窗（新建/编辑/删除连接） */
+  onManage: () => void;
+}) {
   const t = useT();
   const { data: settings } = useSettings();
   const switchConn = useSwitchConnection();
@@ -267,6 +280,18 @@ function MobileConnectionSheet({ onClose }: { onClose: () => void }) {
               {t("mobile.noConnection")}
             </div>
           )}
+          {/* 管理入口：列表尾部/空态均可达——新建与编辑连接走完整管理弹窗 */}
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onManage();
+            }}
+            className="flex w-full items-center gap-3 px-5 py-3 text-left text-[15px] active:bg-hover"
+          >
+            <Settings size={18} strokeWidth={1.7} className="shrink-0 text-fg2" />
+            <span className="min-w-0 flex-1 text-fg">{t("mobile.manageConnections")}</span>
+          </button>
         </div>
         <p className="px-5 pb-3 text-[11px] text-fg3">{t("mobile.remoteOnlyHint")}</p>
       </div>
