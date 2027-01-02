@@ -40,7 +40,9 @@ export function Button({ variant = "ghost", className, type = "button", ...props
   return (
     <button
       className={cn(
-        "inline-flex h-8 select-none items-center justify-center gap-1.5 rounded-btn px-2.5 text-[13px] font-medium transition-colors duration-150 disabled:pointer-events-none disabled:opacity-40 mobile:h-11 mobile:px-4 mobile:text-[15px]",
+        // 移动端触屏高度保持 44px 热区，字号回到桌面档（15px 在小卡弹窗内过挤，
+        // 统一降为 13px：与桌面同阶，按钮文字不再轻易换行）
+        "inline-flex h-8 select-none items-center justify-center gap-1.5 rounded-btn px-2.5 text-[13px] font-medium transition-colors duration-150 disabled:pointer-events-none disabled:opacity-40 mobile:h-11 mobile:gap-1 mobile:whitespace-nowrap mobile:px-3 mobile:text-[13px]",
         buttonStyles[variant],
         className,
       )}
@@ -568,7 +570,7 @@ export function Modal({
                 {icon}
               </span>
             )}
-            <h3 className="text-[15px] font-semibold text-fg mobile:text-[17px]">{title}</h3>
+            <h3 className="text-[15px] font-semibold text-fg mobile:text-[16px]">{title}</h3>
           </div>
           <IconButton title={t("common.close")} onClick={onClose}>
             <X size={16} />
@@ -578,7 +580,7 @@ export function Modal({
           className={cn(
             "text-[13px] text-fg2",
             size !== "sm" &&
-              "mobile:min-h-0 mobile:flex-1 mobile:overflow-y-auto mobile:px-5 mobile:py-4 mobile:text-[15px]",
+              "mobile:min-h-0 mobile:flex-1 mobile:overflow-y-auto mobile:px-5 mobile:py-4 mobile:text-[14px]",
             // 确认类短内容弹窗：移动端全屏形态下垂直居中，消除 footer 上方的大片留白
             contentCenter &&
               size !== "sm" &&

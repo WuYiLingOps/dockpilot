@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import { api } from "../../lib/api";
 import { firstLine } from "../../lib/format";
 import { t, useT } from "../../lib/i18n";
-import { useIsWindows } from "../../lib/platform";
+import { useIsWindows, useSupportsLocal } from "../../lib/platform";
 import {
   displayConnName,
   useSettings,
@@ -141,8 +141,9 @@ export function ConnectionSettings() {
   const { data: settings } = useSettings();
   const update = useUpdateSettings();
   const switchConn = useSwitchConnection();
-  // Windows 版不支持本地 Docker，隐藏「本地」连接类型
+  // Windows / Android 不支持本地 Docker，隐藏「本地」连接类型（仅 Unix 桌面可选）
   const isWindows = useIsWindows();
+  const supportsLocal = useSupportsLocal();
 
   const [draft, setDraft] = useState<ConnectionProfile | null>(null);
   const [isNew, setIsNew] = useState(false);
@@ -343,6 +344,11 @@ export function ConnectionSettings() {
       </div>
 
       <div className="divide-y divide-edge/60">
+        {connections.length === 0 && (
+          <div className="px-4 py-6 text-center text-[12px] text-fg3">
+            {t("conn.noConnection")}
+          </div>
+        )}
         {connections.map((c) => {
           const meta = KIND_META[c.kind] ?? KIND_META.local;
           const Icon = meta.icon;
@@ -429,7 +435,7 @@ export function ConnectionSettings() {
           variant="outline"
           className="shrink-0"
           onClick={() => {
-            openDraft(emptyDraft(isWindows ? "ssh" : "local"), true);
+            openDraft(emptyDraft(supportsLocal ? "local" : "ssh"), true);
           }}
         >
           <Plus size={13} />
@@ -443,38 +449,34 @@ export function ConnectionSettings() {
         title={isNew ? t("conn.addTitle") : t("conn.editTitle")}
         icon={
           draft?.kind === "ssh" ? (
-            <KeyRound size={20} />
+            <KeyRound size={18} />
           ) : draft?.kind === "tls" ? (
-            <ShieldCheck size={20} />
+            <ShieldCheck size={18} />
           ) : draft?.kind === "tcp" ? (
-            <Network size={20} />
+            <Network size={18} />
           ) : (
-            <House size={20} />
+            <House size={18} />
           )
         }
         onClose={() => setDraft(null)}
-        size="lg"
+        size="sm"
         footer={
-          // 桌面：测试连接居左 + flex 撑开 + 取消/添加居右；移动端测试连接
-          // basis-full 独占一行（三钮挤一行会让"测试连接"文字换行），
-          // 取消/添加在下一行平分（Modal footer 子项已有 mobile:flex-1）
+          // 三钮单行：测试连接居左，取消/添加居右（全局移动端按钮字号已降为
+          // 13px 且 whitespace-nowrap，不再换行，无需旧的「测试连接独占一行」布局）
           <>
             <Button
               variant="outline"
-              // mobile:flex-none 脱离 footer 的 [&>*]:flex-1 平分（否则
-              // flex-basis:0% 覆盖 basis-full），w-full 独占一行防文字换行
-              className="mobile:flex-none mobile:w-full"
+              className="mobile:mr-auto mobile:flex-none mobile:px-2.5"
               onClick={() => void testDraft()}
               disabled={!draft}
             >
               {draftTest?.status === "testing" ? <Spinner className="h-3.5 w-3.5" /> : <Gauge size={14} />}
               {t("reg.testConnection")}
             </Button>
-            <div className="hidden flex-1 mobile:hidden" />
-            <Button variant="outline" onClick={() => setDraft(null)}>
+            <Button variant="outline" className="mobile:flex-none mobile:px-2.5" onClick={() => setDraft(null)}>
               {t("common.cancel")}
             </Button>
-            <Button variant="primary" onClick={() => void saveDraft()} disabled={saving || !draft}>
+            <Button variant="primary" className="mobile:flex-none mobile:px-2.5" onClick={() => void saveDraft()} disabled={saving || !draft}>
               {saving ? <Spinner className="h-3.5 w-3.5" /> : null}
               {isNew ? t("img.add") : t("common.save")}
             </Button>
@@ -482,13 +484,13 @@ export function ConnectionSettings() {
         }
       >
         {draft && (
-          <div className="space-y-3.5">
+          <div className="space-y-3.5 mobile:space-y-2.5">
             <div>
-              <div className="mb-1.5 text-[12px] text-fg3 mobile:text-[13px]">
+              <div className="mb-1.5 text-[12px] text-fg3 mobile:mb-1 mobile:text-[11px] mobile:leading-4">
                 {isNew ? t("conn.addIntro", { kind: connectionKindLabel(draft.kind) }) : t("conn.kindLabel")}
               </div>
               <SegmentedControl
-                options={CONNECTION_KINDS.filter((k) => !(isWindows && k.key === "local")).map(
+                options={CONNECTION_KINDS.filter((k) => k.key !== "local" || supportsLocal).map(
                   ({ key }) => ({ key, label: connectionKindLabel(key) }),
                 )}
                 value={draft.kind}
@@ -504,7 +506,7 @@ export function ConnectionSettings() {
             {/* 桌面双列（名称+地址并排）；移动端单列整宽（360px 下双列挤压溢出） */}
             <div className="grid grid-cols-2 gap-3 mobile:grid-cols-1 mobile:gap-3.5">
               <label className="col-span-1 block">
-                <span className="mb-1 block text-[12px] text-fg3">{t("st.name")}</span>
+                <span className="mb-1 block text-[12px] text-fg3 mobile:mb-0.5 mobile:text-[11px]">{t("st.name")}</span>
                 <Input
                   value={draft.name}
                   onChange={(e) => setDraft({ ...draft, name: e.target.value })}
@@ -515,7 +517,7 @@ export function ConnectionSettings() {
 
               {draft.kind === "local" && (
                 <label className="col-span-1 block">
-                  <span className="mb-1 block text-[12px] text-fg3">{t("conn.socketPath")}</span>
+                  <span className="mb-1 block text-[12px] text-fg3 mobile:mb-0.5 mobile:text-[11px]">{t("conn.socketPath")}</span>
                   <Input
                     value={draft.socket_path}
                     onChange={(e) => setDraft({ ...draft, socket_path: e.target.value })}
@@ -528,7 +530,7 @@ export function ConnectionSettings() {
 
               {(draft.kind === "tcp" || draft.kind === "tls") && (
                 <label className="col-span-1 block">
-                  <span className="mb-1 block text-[12px] text-fg3">{t("conn.hostLabel")}</span>
+                  <span className="mb-1 block text-[12px] text-fg3 mobile:mb-0.5 mobile:text-[11px]">{t("conn.hostLabel")}</span>
                   <Input
                     value={draft.host}
                     onChange={(e) => setDraft({ ...draft, host: e.target.value })}
@@ -539,28 +541,28 @@ export function ConnectionSettings() {
                 </label>
               )}
 
-              {draft.kind === "ssh" && (
-                <label className="col-span-1 block">
-                  <span className="mb-1 block text-[12px] text-fg3">{t("conn.sshAddrLabel")}</span>
-                  <Input
-                    value={draft.host}
-                    onChange={(e) => setDraft({ ...draft, host: e.target.value })}
-                    placeholder={
-                      draft.identity_id
-                        ? t("conn.sshAddrPhWithIdentity")
-                        : t("conn.sshAddrPh")
-                    }
-                    className="font-mono"
-                    spellCheck={false}
-                  />
-                </label>
-              )}
+                {draft.kind === "ssh" && (
+                  <label className="col-span-1 block">
+                    <span className="mb-1 block text-[12px] text-fg3 mobile:mb-0.5">{t("conn.sshAddrLabel")}</span>
+                    <Input
+                      value={draft.host}
+                      onChange={(e) => setDraft({ ...draft, host: e.target.value })}
+                      placeholder={
+                        draft.identity_id
+                          ? t("conn.sshAddrPhWithIdentity")
+                          : t("conn.sshAddrPh")
+                      }
+                      className="font-mono"
+                      spellCheck={false}
+                    />
+                  </label>
+                )}
             </div>
 
             {draft.kind === "tls" && (
               <label className="block">
-                <span className="mb-1 block text-[12px] text-fg3">{t("conn.certDirLabel")}</span>
-                <div className="flex gap-2">
+                <span className="mb-1 block text-[12px] text-fg3 mobile:mb-0.5 mobile:text-[11px]">{t("conn.certDirLabel")}</span>
+                <div className="flex gap-2 mobile:gap-1.5">
                   <Input
                     value={draft.cert_path}
                     onChange={(e) => setDraft({ ...draft, cert_path: e.target.value })}
@@ -568,18 +570,18 @@ export function ConnectionSettings() {
                     className="flex-1 font-mono"
                     spellCheck={false}
                   />
-                  <Button variant="outline" onClick={() => void pickCertDir()}>
+                  <Button variant="outline" className="shrink-0 whitespace-nowrap px-2 text-[12px]" onClick={() => void pickCertDir()}>
                     {t("compose.chooseDir")}
                   </Button>
                 </div>
-                <span className="mt-1 block text-[11px] text-fg3">{t("conn.certDirHint")}</span>
+                <span className="mt-1 block text-[11px] text-fg3 mobile:mt-0.5 mobile:text-[10.5px] mobile:leading-4">{t("conn.certDirHint")}</span>
               </label>
             )}
 
             {draft.kind === "ssh" && (
               <>
                 <div>
-                  <div className="mb-1.5 text-[12px] text-fg3">{t("conn.identityLabel")}</div>
+                  <div className="mb-1.5 text-[12px] text-fg3 mobile:mb-1 mobile:text-[11px]">{t("conn.identityLabel")}</div>
                   <Select
                     value={draft.identity_id || ""}
                     onChange={(e) => {
@@ -602,7 +604,7 @@ export function ConnectionSettings() {
                 </div>
 
                 {draft.identity_id !== "" && (
-                  <div className="rounded-ctl border border-edge bg-panel2/50 px-2.5 py-2 text-[11px] leading-4 text-fg3">
+                  <div className="rounded-ctl border border-edge bg-panel2/50 px-2.5 py-2 text-[11px] leading-4 text-fg3 mobile:py-1.5 mobile:text-[10.5px] mobile:leading-4">
                     {t("conn.identityInUseNote")}
                   </div>
                 )}
@@ -627,8 +629,8 @@ export function ConnectionSettings() {
 
                 {draft.auth === "password" ? (
                   <label className="block">
-                    <span className="mb-1 block text-[12px] text-fg3">{t("reg.authPassword")}</span>
-                    <div className="flex gap-2">
+                    <span className="mb-1 block text-[12px] text-fg3 mobile:mb-0.5 mobile:text-[11px]">{t("reg.authPassword")}</span>
+                    <div className="flex gap-2 mobile:gap-1.5">
                       <Input
                         type="password"
                         value={draftPassword}
@@ -660,7 +662,7 @@ export function ConnectionSettings() {
                         </Button>
                       )}
                     </div>
-                    <span className="mt-1 block text-[11px] text-fg3">
+                    <span className="mt-1 block text-[11px] text-fg3 mobile:mt-0.5 mobile:text-[10.5px] mobile:leading-4">
                       {t("conn.passwordStorageNote")}
                     </span>
                   </label>
@@ -668,7 +670,7 @@ export function ConnectionSettings() {
                   <label className="block">
                     {sshKeys.length > 0 && (
                       <>
-                        <span className="mb-1 block text-[12px] text-fg3">{t("conn.keySource")}</span>
+                        <span className="mb-1 block text-[12px] text-fg3 mobile:mb-0.5 mobile:text-[11px]">{t("conn.keySource")}</span>
                         <Select
                           value={draft.key_id ? `key:${draft.key_id}` : "path"}
                           onChange={(e) => {
@@ -687,8 +689,8 @@ export function ConnectionSettings() {
                       </>
                     )}
                     {draft.key_id === "" && (
-                      <div className="mt-2 flex flex-col gap-2">
-                        <div className="flex gap-2">
+                      <div className="mt-2 flex flex-col gap-2 mobile:mt-1.5 mobile:gap-1.5">
+                        <div className="flex gap-2 mobile:gap-1.5">
                           <Input
                             value={draft.key_path}
                             onChange={(e) => setDraft({ ...draft, key_path: e.target.value })}
@@ -700,16 +702,16 @@ export function ConnectionSettings() {
                             className="flex-1 font-mono"
                             spellCheck={false}
                           />
-                          <Button variant="outline" onClick={() => void pickKeyFile()}>
+                          <Button variant="outline" className="shrink-0 whitespace-nowrap px-2 text-[12px]" onClick={() => void pickKeyFile()}>
                             {t("compose.chooseFile")}
                           </Button>
                         </div>
                         {draft.key_path.trim() && (
                           <div className="mt-1">
-                            <span className="mb-1 block text-[12px] text-fg3">
+                            <span className="mb-1 block text-[12px] text-fg3 mobile:mb-0.5 mobile:text-[11px]">
                               {t("ssh.passphraseLabel")}
                             </span>
-                            <div className="flex gap-2">
+                            <div className="flex gap-2 mobile:gap-1.5">
                               <Input
                                 type="password"
                                 value={draftPassphrase}
@@ -752,7 +754,7 @@ export function ConnectionSettings() {
                         {t("conn.keychainKeyNote")}
                       </div>
                     )}
-                    <span className="mt-1.5 block text-[11px] text-fg3">
+                    <span className="mt-1.5 block text-[11px] text-fg3 mobile:text-[10.5px] mobile:leading-4">
                       {sshKeys.length === 0
                         ? t("conn.keychainEmptyHint")
                         : t("conn.keychainCountHint", { n: sshKeys.length })}
@@ -763,7 +765,7 @@ export function ConnectionSettings() {
                 )}
 
                 <label className="block">
-                  <span className="mb-1 block text-[12px] text-fg3">
+                  <span className="mb-1 block text-[12px] text-fg3 mobile:mb-0.5 mobile:text-[11px]">
                     {t("conn.remoteSocketLabel")}
                   </span>
                   <Input
@@ -773,11 +775,11 @@ export function ConnectionSettings() {
                     className="font-mono"
                     spellCheck={false}
                   />
-                  <span className="mt-1 block text-[11px] text-fg3">
+                  <span className="mt-1 block text-[11px] text-fg3 mobile:mt-0.5 mobile:text-[10.5px] mobile:leading-4">
                     {t("conn.remoteSocketHint")}
                   </span>
                 </label>
-                <div className="rounded-ctl border border-edge bg-panel2 p-2.5 text-[11px] leading-4 text-fg3">
+                <div className="rounded-ctl border border-edge bg-panel2 p-2.5 text-[11px] leading-4 text-fg3 mobile:hidden">
                   <span className="mb-1 block font-medium text-fg2">{t("conn.requirements")}</span>
                   <ul className="list-disc space-y-1 pl-4">
                     {sshConnectionNotes(draft.auth, isWindows).map((note) => (
