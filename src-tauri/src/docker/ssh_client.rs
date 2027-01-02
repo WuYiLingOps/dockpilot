@@ -368,8 +368,16 @@ async fn connect_and_auth(
     // SSH 身份解析：连接引用身份时，用户名与认证完全由身份决定
     // （host 的 user 段被覆盖，可省略；host 解析的回落用户名交给身份用户名）
     let identity = ssh_secrets::load_identity_for_connect(dir, p);
+    // 回落用户名优先取身份用户名：Android 无 USER/LOGNAME 环境变量，
+    // default_user() 为空时 host 不带 user@ 会先误报「缺少 SSH 用户名」，
+    // 走不到后面的身份用户名覆盖
+    let fallback_user = identity
+        .as_ref()
+        .map(|i| i.username.clone())
+        .filter(|u| !u.is_empty())
+        .unwrap_or_else(default_user);
     let (mut user, host, port) =
-        parse_dest_with(&p.host, &default_user()).map_err(SshError::Connect)?;
+        parse_dest_with(&p.host, &fallback_user).map_err(SshError::Connect)?;
     if let Some(id) = &identity {
         user = id.username.clone();
     }
@@ -650,18 +658,30 @@ pub async fn ensure_with(
     p: &ConnectionProfile,
     secrets: &TransientSecrets,
 ) -> Result<String, SshError> {
+    ensure_with_id(p, secrets, &p.id).await
+}
+
+/// 同 ensure_with，但隧道表键与本地 socket 路径使用独立的 `tunnel_id`：
+/// 测试连接传入临时键（如 `__test__<id>`），既强制新建会话不复用活跃隧道，
+/// 又保留 `p.id` 原值用于已存密钥查找（密码/口令存储键按 profile.id 派生：
+/// `ssh/{id}` / `sshkey/{id}`——改 profile.id 会导致列表重测查不到已存密钥）
+pub async fn ensure_with_id(
+    p: &ConnectionProfile,
+    secrets: &TransientSecrets,
+    tunnel_id: &str,
+) -> Result<String, SshError> {
     {
         let mut map = tunnels().await;
-        if let Some(t) = map.get(&p.id) {
+        if let Some(t) = map.get(tunnel_id) {
             if !t.handle.is_closed() {
                 return Ok(t.endpoint.clone());
             }
         }
-        map.remove(&p.id);
+        map.remove(tunnel_id);
     }
     let dir = config_dir().map_err(SshError::Channel)?;
     let handle = connect_and_auth(p, secrets, dir).await?;
-    let (endpoint, listener) = bind_local(p).await?;
+    let (endpoint, listener) = bind_local(tunnel_id).await?;
     let remote = remote_socket(p).to_string();
     let listener_task = tokio::spawn(accept_loop(listener, handle.clone(), remote));
     log::info!(
@@ -672,13 +692,13 @@ pub async fn ensure_with(
         )
     );
     tunnels().await.insert(
-        p.id.clone(),
+        tunnel_id.to_string(),
         SshTunnel {
             handle,
             endpoint: endpoint.clone(),
             listener_task,
             #[cfg(all(unix, not(target_os = "android")))]
-            socket_path: Some(local_socket_path(p)),
+            socket_path: Some(local_socket_path(tunnel_id)),
         },
     );
     Ok(endpoint)
@@ -865,13 +885,13 @@ pub async fn stop_all() {
 /// bollard/compose CLI 经 unix:// 使用）；windows 为 127.0.0.1 内核分配的随机端口
 /// （直接 bind :0 由内核分配，无探测-释放竞态）
 #[cfg(all(unix, not(target_os = "android")))]
-fn local_socket_path(p: &ConnectionProfile) -> PathBuf {
-    std::env::temp_dir().join(format!("dockpilot-tunnel-{}.sock", p.id))
+fn local_socket_path(tunnel_id: &str) -> PathBuf {
+    std::env::temp_dir().join(format!("dockpilot-tunnel-{tunnel_id}.sock"))
 }
 
 #[cfg(all(unix, not(target_os = "android")))]
-async fn bind_local(p: &ConnectionProfile) -> Result<(String, LocalListener), SshError> {
-    let path = local_socket_path(p);
+async fn bind_local(tunnel_id: &str) -> Result<(String, LocalListener), SshError> {
+    let path = local_socket_path(tunnel_id);
     let _ = std::fs::remove_file(&path);
     let listener = tokio::net::UnixListener::bind(&path).map_err(|e| {
         SshError::Channel(crate::i18n::tr(
@@ -884,7 +904,7 @@ async fn bind_local(p: &ConnectionProfile) -> Result<(String, LocalListener), Ss
 
 /// Android 与 Windows 同构：127.0.0.1 随机端口（Android 无抽象 unix socket）
 #[cfg(any(windows, target_os = "android"))]
-async fn bind_local(_p: &ConnectionProfile) -> Result<(String, LocalListener), SshError> {
+async fn bind_local(_tunnel_id: &str) -> Result<(String, LocalListener), SshError> {
     // tokio 的 TcpListener::bind 为异步（与 std 不同；local_addr 是同步的）
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
         .await

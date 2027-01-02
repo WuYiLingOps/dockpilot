@@ -23,6 +23,10 @@ const PROBE_TIMEOUT: u64 = 8;
 pub struct ActiveConn {
     pub profile: ConnectionProfile,
     pub tunnel_endpoint: Option<String>,
+    /// 隧道表键 / 本地 socket 标识覆盖（None = 用 profile.id）。
+    /// 测试连接传 `__test__<id>`：强制新建会话不复用活跃隧道，同时保留
+    /// profile.id 原值供已存密钥查找（密码/口令存储键按 profile.id 派生）
+    pub tunnel_id: Option<String>,
 }
 
 impl ActiveConn {
@@ -30,7 +34,13 @@ impl ActiveConn {
         Self {
             profile,
             tunnel_endpoint: None,
+            tunnel_id: None,
         }
+    }
+
+    /// 隧道标识：默认 profile.id，测试连接用独立临时键
+    fn tunnel_id(&self) -> &str {
+        self.tunnel_id.as_deref().unwrap_or(&self.profile.id)
     }
 
     pub fn effective_socket(&self) -> String {
@@ -202,7 +212,7 @@ pub async fn build_conn_with(
         "ssh" => {
             // 本地端点：unix 为 socket 文件路径，windows/Android 为 127.0.0.1:port
             // （Android 无抽象 unix socket，隧道走本地 TCP 环回）
-            let endpoint = ssh_client::ensure_with(p, secrets)
+            let endpoint = ssh_client::ensure_with_id(p, secrets, conn.tunnel_id())
                 .await
                 .map_err(|e| e.to_string())?;
             #[cfg(unix)]
@@ -292,19 +302,24 @@ pub async fn test_connection(
         password: ssh_password.filter(|s| !s.is_empty()),
         passphrase: key_passphrase.filter(|s| !s.is_empty()),
     };
-    // 测试强制新建 SSH 会话（临时 id 不命中隧道复用表），确保所填/所存凭证
-    // 真实参与认证——复用活跃隧道会让错误密码也"测试成功"；活跃连接本身
-    // 不受影响（其隧道独立存活，测试隧道用后即毁）
-    let mut probe_profile = profile.clone();
-    if probe_profile.kind == "ssh" {
-        probe_profile.id = format!("__test__{}", probe_profile.id);
-    }
-    let conn = ActiveConn::new(probe_profile);
+    // 测试强制新建 SSH 会话（临时 tunnel_id 不命中隧道复用表），确保所填/所存
+    // 凭证真实参与认证——复用活跃隧道会让错误密码也"测试成功"；活跃连接本身
+    // 不受影响（其隧道独立存活，测试隧道用后即毁）。
+    // 注意：只改 tunnel_id，不动 profile.id——已存密码/口令的存储键按
+    // profile.id 派生（ssh/{id} / sshkey/{id}），改 id 会让列表重测查不到已存密钥
+    let mut conn = ActiveConn::new(profile);
+    let test_tunnel = if conn.profile.kind == "ssh" {
+        let tid = format!("__test__{}", conn.profile.id);
+        conn.tunnel_id = Some(tid.clone());
+        Some(tid)
+    } else {
+        None
+    };
     match probe_with(&conn, &secrets).await {
         Ok((ms, version)) => {
-            // 测试用的 ssh 隧道即时回收（若与当前活跃连接同 id 则保留）
-            if conn.profile.kind == "ssh" && active().profile.id != conn.profile.id {
-                ssh_client::stop(&conn.profile.id).await;
+            // 测试用的 ssh 隧道即时回收（临时键永不与活跃隧道冲突）
+            if let Some(tid) = &test_tunnel {
+                ssh_client::stop(tid).await;
             }
             log::info!(
                 "{}",
@@ -321,8 +336,8 @@ pub async fn test_connection(
             }
         }
         Err(e) => {
-            if conn.profile.kind == "ssh" && active().profile.id != conn.profile.id {
-                ssh_client::stop(&conn.profile.id).await;
+            if let Some(tid) = &test_tunnel {
+                ssh_client::stop(tid).await;
             }
             log::warn!("{}", crate::i18n::tr("log.connTestFailed", &[("err", &e)]));
             ConnectionTestResult {
@@ -373,6 +388,7 @@ pub async fn switch_connection(app: tauri::AppHandle, id: String) -> CmdResult<C
         ActiveConn {
             profile: profile.clone(),
             tunnel_endpoint,
+            tunnel_id: None,
         },
     ));
     w.docker = Some((gen, d));
