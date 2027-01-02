@@ -58,7 +58,8 @@ export function CreateVolumeModal({ open, onClose }: { open: boolean; onClose: (
     <Modal
       open={open}
       title={t("st.createVolumeTitle")}
-      icon={<HardDrive size={20} />}
+      icon={<HardDrive size={18} />}
+      size="sm"
       onClose={onClose}
       footer={
         <>

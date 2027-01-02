@@ -363,9 +363,9 @@ export function CreateContainerModal({
     <Modal
       open={open}
       title={t("cc.title")}
-      icon={<Box size={20} />}
+      icon={<Box size={18} />}
       onClose={close}
-      size="lg"
+      size="sm"
       footer={
         <>
           <Button variant="outline" onClick={close}>
@@ -381,10 +381,10 @@ export function CreateContainerModal({
         </>
       }
     >
-      <div className="max-h-[62vh] space-y-4 overflow-y-auto pr-1">
+      <div className="max-h-[62vh] space-y-4 overflow-y-auto pr-1 mobile:max-h-[52dvh]">
         <p className="text-[12px] leading-5 text-fg2 mobile:text-[13px]">{t("cc.intro")}</p>
         <Section title={t("cc.basics")}>
-          <div className="grid grid-cols-[1.6fr_1fr] gap-2">
+          <div className="grid grid-cols-[1.6fr_1fr] gap-2 mobile:grid-cols-1">
             <div>
               <Input
                 value={image}
@@ -448,7 +448,7 @@ export function CreateContainerModal({
         <Section title={t("cc.portsSection", { n: ports.length })}>
           <div className="space-y-1.5">
             {ports.map((r, i) => (
-              <div key={i} className={`${row} grid-cols-[1fr_1fr_76px_28px]`}>
+              <div key={i} className={`${row} grid-cols-[1fr_1fr_76px_auto]`}>
                 <Input
                   value={r.host}
                   onChange={(e) => setPorts(patch(ports, i, { host: e.target.value }))}
@@ -492,7 +492,7 @@ export function CreateContainerModal({
         <Section title={t("cc.volumesSection", { n: volumes.length })}>
           <div className="space-y-1.5">
             {volumes.map((r, i) => (
-              <div key={i} className={`${row} grid-cols-[1.3fr_1fr_auto_28px]`}>
+              <div key={i} className={`${row} grid-cols-[1.3fr_1fr_auto_auto]`}>
                 <Input
                   value={r.host}
                   onChange={(e) => setVolumes(patch(volumes, i, { host: e.target.value }))}
@@ -524,7 +524,7 @@ export function CreateContainerModal({
         <Section title={t("cc.envSection", { n: env.length })}>
           <div className="space-y-1.5">
             {env.map((r, i) => (
-              <div key={i} className={`${row} grid-cols-[1fr_1.2fr_28px]`}>
+              <div key={i} className={`${row} grid-cols-[1fr_1.2fr_auto]`}>
                 <Input
                   value={r.key}
                   onChange={(e) => setEnv(patch(env, i, { key: e.target.value }))}
@@ -628,7 +628,7 @@ export function CreateContainerModal({
               </div>
               <div className="space-y-1.5">
                 {labels.map((r, i) => (
-                  <div key={i} className={`${row} grid-cols-[1fr_1.2fr_28px]`}>
+                  <div key={i} className={`${row} grid-cols-[1fr_1.2fr_auto]`}>
                     <Input
                       value={r.key}
                       onChange={(e) => setLabels(patch(labels, i, { key: e.target.value }))}

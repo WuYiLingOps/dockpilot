@@ -413,7 +413,8 @@ export function SyncSettings() {
       <Modal
         open={authStart !== null}
         title={t("sync.connectGithub")}
-        icon={<Cloud size={20} />}
+        icon={<Cloud size={18} />}
+        size="sm"
         onClose={cancelConnect}
         footer={
           <Button variant="outline" onClick={cancelConnect}>
@@ -626,7 +627,8 @@ function PasswordModal({ mode, onClose }: { mode: "set" | "change" | null; onClo
     <Modal
       open
       title={mode === "set" ? t("sync.setPasswordTitle") : t("sync.changePasswordModalTitle")}
-      icon={<KeyRound size={20} />}
+      icon={<KeyRound size={18} />}
+      size="sm"
       onClose={onClose}
       footer={
         <>

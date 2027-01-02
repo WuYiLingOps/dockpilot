@@ -121,7 +121,8 @@ export function PullModal({ open, onClose }: { open: boolean; onClose: () => voi
     <Modal
       open={open}
       title={t("img.pullTitle")}
-      icon={<Download size={20} />}
+      icon={<Download size={18} />}
+      size="sm"
       onClose={close}
       footer={
         <>
@@ -226,17 +227,17 @@ export function PullModal({ open, onClose }: { open: boolean; onClose: () => voi
                   const pct = l.total > 0 ? Math.min(100, Math.round((l.current / l.total) * 100)) : null;
                   return (
                     <div key={l.id} className="flex items-center gap-2 font-mono text-[11px]">
-                      <span className="w-14 shrink-0 truncate text-fg3" title={l.id}>
+                      <span className="w-14 shrink-0 truncate text-fg3 mobile:w-10" title={l.id}>
                         {l.id}
                       </span>
-                      <span className="w-20 shrink-0 truncate text-fg2">{l.status}</span>
+                      <span className="w-20 shrink-0 truncate text-fg2 mobile:w-16">{l.status}</span>
                       <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-edge">
                         <div
                           className="h-full rounded-full bg-accent/70 transition-[width] duration-300"
                           style={{ width: pct != null ? `${pct}%` : "8%" }}
                         />
                       </div>
-                      <span className="w-24 shrink-0 text-right text-fg3">
+                      <span className="w-24 shrink-0 text-right text-fg3 mobile:w-20">
                         {pct != null ? `${formatBytes(l.current)} / ${formatBytes(l.total)}` : ""}
                       </span>
                     </div>
@@ -270,12 +271,12 @@ export function PullModal({ open, onClose }: { open: boolean; onClose: () => voi
             <div className="mt-2.5 space-y-1 border-t border-edge pt-2.5">
               {Array.from({ length: 4 }, (_, i) => (
                 <div key={i} className="flex h-4 items-center gap-2 font-mono text-[11px]">
-                  <span className="w-14 shrink-0 truncate">{t("img.pullIdleLayer")}</span>
-                  <span className="w-20 shrink-0 truncate">{t("img.pullIdleLayer")}</span>
+                  <span className="w-14 shrink-0 truncate mobile:w-10">{t("img.pullIdleLayer")}</span>
+                  <span className="w-20 shrink-0 truncate mobile:w-16">{t("img.pullIdleLayer")}</span>
                   <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-edge">
                     <div className="h-full w-0 rounded-full" />
                   </div>
-                  <span className="w-24 shrink-0" />
+                  <span className="w-24 shrink-0 mobile:w-20" />
                 </div>
               ))}
             </div>

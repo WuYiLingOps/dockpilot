@@ -67,9 +67,9 @@ export function CreateNetworkModal({ open, onClose }: { open: boolean; onClose: 
   return (
     <Modal
       open={open}
-      size="lg"
+      size="sm"
       title={t("st.createNetwork")}
-      icon={<Network size={20} />}
+      icon={<Network size={18} />}
       onClose={onClose}
       footer={
         <>

@@ -413,7 +413,8 @@ function AddComposeModal({
     <Modal
       open={open}
       title={t("compose.addProject")}
-      icon={<FilePlus2 size={20} />}
+      icon={<FilePlus2 size={18} />}
+      size="sm"
       onClose={onClose}
       footer={
         <>
@@ -449,7 +450,7 @@ function AddComposeModal({
               spellCheck={false}
             />
             {!isSsh && (
-              <Button variant="outline" className="h-8 shrink-0" onClick={() => void pickFile()}>
+              <Button variant="outline" className="h-8 shrink-0 whitespace-nowrap px-2 text-[12px]" onClick={() => void pickFile()}>
                 {t("compose.chooseFile")}
               </Button>
             )}
@@ -537,11 +538,12 @@ function ScanDirsModal({ open, onClose }: { open: boolean; onClose: () => void }
     <Modal
       open={open}
       title={t("compose.scanTitle")}
-      icon={<ScanSearch size={20} />}
+      icon={<ScanSearch size={18} />}
+      size="sm"
       onClose={onClose}
       footer={
         <>
-          <span className="mr-auto self-center text-[11px] text-fg3">
+          <span className="mr-auto self-center text-[11px] text-fg3 mobile:hidden">
             {t("compose.scanHint")}
           </span>
           <Button
@@ -561,6 +563,7 @@ function ScanDirsModal({ open, onClose }: { open: boolean; onClose: () => void }
         {t("compose.scanDesc")}
         {isSsh && t("compose.scanDescSsh")}
       </p>
+      <p className="mt-1 hidden text-[11px] leading-4 text-fg3 mobile:block">{t("compose.scanHint")}</p>
       <div className="mt-3 space-y-1.5">
         {dirs.map((d) => (
           <div
