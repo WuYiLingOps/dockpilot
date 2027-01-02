@@ -107,7 +107,7 @@ export function Compose({
   );
   const cliReady = cli.data?.available === true;
   // SSH 连接的 compose 操作经 ssh 在远程服务器执行，CLI 缺失指的是远端未安装
-  const isSsh = activeConnection(settings).kind === "ssh";
+  const isSsh = activeConnection(settings)?.kind === "ssh";
   const cliMissingHint = isSsh
     ? t("compose.cliMissingSsh")
     : t("compose.cliMissingLocal");
@@ -479,7 +479,7 @@ function ScanDirsModal({ open, onClose }: { open: boolean; onClose: () => void }
   const qc = useQueryClient();
   const t = useT();
   const updateSettings = useUpdateSettings();
-  const isSsh = activeConnection(settings).kind === "ssh";
+  const isSsh = activeConnection(settings)?.kind === "ssh";
   const connId = settings?.active_connection_id ?? "local";
   const dirs =
     settings?.compose_scan_dirs?.filter((d) => d.connection_id === connId) ?? [];

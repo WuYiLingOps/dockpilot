@@ -71,8 +71,8 @@ function withCancel(sidPromise: Promise<string>, onError?: (e: string) => void):
 // ---------------------------------------------------------------------------
 // 示例数据回落（调试辅助）：引擎不可用时只读查询返回示例数据，让列表/详情/
 // 图表有内容可看，方便走查 UI（见 demoData.ts）。触发范围刻意收窄：
-// - Android 未配置任何连接（无 local 兜底，全部查询必然失败）
-// - Windows 桌面活动连接为 local（Windows 不支持本地 Docker，必然失败）
+// - Android / Windows 未配置任何连接（两平台不支持本地连接、无 local 兜底，
+//   无连接时全部查询必然失败）
 // Linux local / 远程连接失败不回落——报真实错误让用户重试，避免假数据掩盖
 // 网络问题。写操作不回落——失败提示即"这是示例环境"的自然反馈。
 // ---------------------------------------------------------------------------
@@ -84,7 +84,7 @@ import { demo } from "./demoData";
 let demoCache: { value: boolean; at: number } | null = null;
 const DEMO_TTL_MS = 10_000;
 
-/** 判定示例模式：无连接配置（Android）或 Windows+local（必然不可达） */
+/** 判定示例模式：无连接配置（Android / Windows，无 local 兜底、必然不可达） */
 async function demoMode(): Promise<boolean> {
   if (demoCache && Date.now() - demoCache.at < DEMO_TTL_MS) return demoCache.value;
   let value = false;
@@ -93,15 +93,8 @@ async function demoMode(): Promise<boolean> {
     // await 异步平台值（platformSync 首次调用可能尚未解析完成，返回空串会误判）
     const { resolvedPlatform } = await import("./platform");
     const p = await resolvedPlatform();
-    if (p === "android") {
+    if (p === "android" || p === "windows") {
       value = (settings.connections?.length ?? 0) === 0;
-    } else if (p === "windows") {
-      // Windows 无 local 能力（conn.rs 对 local 直接报不支持），有且仅有 local 时
-      // 全部查询必然失败——用示例数据兜底；远程连接失败走真实报错
-      const active = settings.connections.find(
-        (c) => c.id === settings.active_connection_id,
-      ) ?? settings.connections[0];
-      value = !!active && active.kind === "local";
     }
   } catch {
     value = false;

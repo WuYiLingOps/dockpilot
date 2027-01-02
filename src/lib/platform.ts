@@ -70,6 +70,27 @@ export function useIsWindows(): boolean {
   return win;
 }
 
+/** 平台是否支持「本地连接」（本机 /var/run/docker.sock）：仅 Unix 桌面（Linux / macOS）。
+ *  Windows / Android 无本机 Docker socket，连接列表与类型选择器均不出现本地连接 */
+export function supportsLocalPlatform(p: string): boolean {
+  return p !== "" && p !== "windows" && p !== "android";
+}
+
+/** 当前平台是否支持本地连接（解析完成前一律按不支持处理，避免闪现本地选项） */
+export function useSupportsLocal(): boolean {
+  const [ok, setOk] = useState(() => supportsLocalPlatform(platformSync()));
+  useEffect(() => {
+    let mounted = true;
+    void resolvedPlatform().then((p) => {
+      if (mounted) setOk(supportsLocalPlatform(p));
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+  return ok;
+}
+
 /** 是否 Android 构建：移动端 Shell/触屏适配/远程连接引导的判断依据 */
 export function useIsAndroid(): boolean {
   const [android, setAndroid] = useState(platformSync() === "android");

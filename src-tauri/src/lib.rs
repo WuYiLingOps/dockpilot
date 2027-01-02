@@ -279,8 +279,8 @@ pub fn run() {
             // 加载设置（含旧配置迁移），初始化活跃连接；连接在首次命令时惰性建立。
             // 托盘菜单文案随界面语言，需在托盘构建前加载设置并初始化进程级语言
             let s = settings::load(app.handle());
-            // Android 仅远程连接：剔除迁移链路带入的 local 连接与指向它的 active_id
-            #[cfg(target_os = "android")]
+            // Android / Windows 仅远程连接：剔除迁移链路带入的 local 连接与指向它的 active_id
+            #[cfg(any(target_os = "android", target_os = "windows"))]
             let s = {
                 let mut s = s;
                 s.connections.retain(|c| c.kind != "local");
@@ -379,8 +379,8 @@ pub fn run() {
                     )
                 );
                 docker::conn::init_active(profile.clone());
-            } else if cfg!(desktop) {
-                // 桌面：无活跃连接回落本地连接；Android 仅远程连接，
+            } else if cfg!(desktop) && !cfg!(target_os = "windows") {
+                // Unix 桌面：无活跃连接回落本地连接；Android / Windows 仅远程连接，
                 // 无远程连接时保持未初始化（首个命令前由前端引导添加连接）
                 log::info!("{}", i18n::t("log.connInitFallback"));
                 docker::conn::init_active(settings::ConnectionProfile::default_local());

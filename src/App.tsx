@@ -403,8 +403,13 @@ export default function App() {
             retrying={info.isFetching}
             windows={isWindows}
             onRetry={() => {
-              // 对远程连接需要重建（重启隧道/替换句柄），本地连接幂等重试
+              // 对远程连接需要重建（重启隧道/替换句柄），本地连接幂等重试；
+              // 无连接配置时（Windows/Android 未配置远程连接）仅重试查询
               const active = activeConnection(settings);
+              if (!active) {
+                void info.refetch();
+                return;
+              }
               void api
                 .switchConnection(active.id)
                 .catch(() => {})

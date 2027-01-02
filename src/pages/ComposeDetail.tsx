@@ -109,7 +109,7 @@ export function ComposeDetail({
 
   const needCli = cliReady
     ? undefined
-    : activeConnection(settings).kind === "ssh"
+    : activeConnection(settings)?.kind === "ssh"
       ? t("compose.cliMissingSsh")
       : t("compose.cliMissingLocal");
 

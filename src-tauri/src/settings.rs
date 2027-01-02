@@ -264,7 +264,11 @@ pub fn now_secs() -> i64 {
 /// 运行平台参数：migrate/sanitize 的平台相关分支据此分流（纯函数便于单测）
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Platform {
+    /// Unix 桌面（Linux / macOS）：支持本机 Docker socket（本地连接）
     Desktop,
+    /// Windows 桌面：无本机 Docker socket，仅远程连接（SSH / TLS / TCP）
+    Windows,
+    /// Android：无本机 Docker，仅远程连接
     Android,
 }
 
@@ -273,25 +277,33 @@ impl Platform {
     pub fn current() -> Self {
         if cfg!(target_os = "android") {
             Platform::Android
+        } else if cfg!(target_os = "windows") {
+            Platform::Windows
         } else {
             Platform::Desktop
         }
+    }
+
+    /// 是否支持「本地连接」（本机 /var/run/docker.sock）：仅 Unix 桌面。
+    /// Windows / Android 无本机 Docker socket，连接列表不注入也不保留 local。
+    pub fn supports_local(self) -> bool {
+        matches!(self, Platform::Desktop)
     }
 }
 
 /// 旧配置迁移：仅有 docker_socket 时转为"本地"连接；
 /// 并保证连接列表非空、始终存在本地连接、active_id 指向真实存在的配置。
 /// load/set_settings 时都会执行，幂等。
-/// Android 不注入 local（仅远程连接），active_id 回落首个远程连接或空。
+/// 不支持本地连接的平台（Android / Windows）不注入 local，active_id 回落首个远程连接或空。
 pub fn migrate(s: AppSettings) -> AppSettings {
     migrate_for(s, Platform::current())
 }
 
-/// migrate 的平台参数化纯函数（单测覆盖 Android 分支用）
+/// migrate 的平台参数化纯函数（单测覆盖各平台分支用）
 pub fn migrate_for(mut s: AppSettings, platform: Platform) -> AppSettings {
-    // 旧 docker_socket 字段的 local 迁移仅桌面（Android 无 local 连接，
-    // 该字段直接随下方 clear() 丢弃）
-    if platform == Platform::Desktop
+    // 旧 docker_socket 字段的 local 迁移与 local 兜底仅支持本地连接的平台
+    // （Android / Windows 无 local 连接，该字段直接随下方 clear() 丢弃）
+    if platform.supports_local()
         && s.connections.is_empty()
         && !s.docker_socket.trim().is_empty()
     {
@@ -300,7 +312,7 @@ pub fn migrate_for(mut s: AppSettings, platform: Platform) -> AppSettings {
             ..ConnectionProfile::default_local()
         });
     }
-    if platform == Platform::Desktop && !s.connections.iter().any(|c| c.kind == "local") {
+    if platform.supports_local() && !s.connections.iter().any(|c| c.kind == "local") {
         s.connections.push(ConnectionProfile::default_local());
     }
     if s.active_connection_id.is_empty()
@@ -399,8 +411,8 @@ pub fn sanitize_for(mut s: AppSettings, platform: Platform) -> AppSettings {
         if !matches!(c.kind.as_str(), "local" | "tcp" | "tls" | "ssh") {
             c.kind = "local".into();
         }
-        // Android 仅远程连接：local 条目在 sanitize 阶段统一剔除
-        if platform == Platform::Android && c.kind == "local" {
+        // Android / Windows 仅远程连接：local 条目在 sanitize 阶段统一剔除
+        if !platform.supports_local() && c.kind == "local" {
             continue;
         }
         c.socket_path = c.socket_path.trim().to_string();
@@ -441,8 +453,8 @@ pub fn sanitize_for(mut s: AppSettings, platform: Platform) -> AppSettings {
     }
     s.connections.retain(|c| {
         match c.kind.as_str() {
-            // Android 仅远程连接：local 一律剔除（桌面保留兜底）
-            "local" => platform == Platform::Desktop,
+            // 不支持本地连接的平台（Android / Windows）剔除 local；Unix 桌面保留兜底
+            "local" => platform.supports_local(),
             // 远程连接缺关键信息时丢弃，避免出现永远连不上的死配置
             "tcp" | "tls" => !c.host.is_empty(),
             "ssh" => !c.host.is_empty(),
@@ -469,7 +481,7 @@ pub fn sanitize_for(mut s: AppSettings, platform: Platform) -> AppSettings {
             // Android 无钥匙串，凭据固定走加密文件后端；桌面默认钥匙串
             r.secret_backend = match platform {
                 Platform::Android => SecretBackend::File.as_str().into(),
-                Platform::Desktop => SecretBackend::Keyring.as_str().into(),
+                Platform::Desktop | Platform::Windows => SecretBackend::Keyring.as_str().into(),
             };
         }
         if r.created_at <= 0 {
@@ -750,6 +762,44 @@ mod tests {
     }
 
     #[test]
+    fn windows_sanitize_drops_local_connections() {
+        // Windows 无本机 Docker socket：sanitize 阶段剔除 local（含存量配置），保留远程
+        let s = parse_settings(
+            r#"{"connections":[
+                {"id":"local","kind":"local"},
+                {"id":"r1","kind":"ssh","host":"user@10.0.0.5"}
+            ]}"#,
+        );
+        let s = sanitize_for(s, Platform::Windows);
+        assert!(
+            s.connections.iter().all(|c| c.kind != "local"),
+            "Windows sanitize 应剔除 local"
+        );
+        let ids: Vec<&str> = s.connections.iter().map(|c| c.id.as_str()).collect();
+        assert_eq!(ids, vec!["r1"]);
+
+        // 仅 local 的旧配置清理后连接列表为空（不报错、不保留死配置）
+        let d = sanitize_for(
+            parse_settings(r#"{"connections":[{"id":"local","kind":"local"}]}"#),
+            Platform::Windows,
+        );
+        assert!(d.connections.is_empty());
+    }
+
+    #[test]
+    fn windows_registry_backend_defaults_to_keyring() {
+        // Windows 桌面有系统钥匙串，与 Unix 桌面一致默认 keyring
+        let mut d = AppSettings::default();
+        d.registries.push(crate::settings::RegistryProfile {
+            registry: "registry.example.com".into(),
+            username: "u".into(),
+            ..Default::default()
+        });
+        let d = sanitize_for(d, Platform::Windows);
+        assert_eq!(d.registries[0].secret_backend, "keyring");
+    }
+
+    #[test]
     fn android_registry_backend_defaults_to_file() {
         // Android 凭据默认走加密文件后端（无钥匙串）；桌面默认 keyring
         let s = sanitize_for(AppSettings::default(), Platform::Android);
@@ -945,9 +995,13 @@ mod tests {
 
     #[test]
     fn migrate_converts_legacy_socket_to_local_profile() {
-        let s = migrate(sanitize(parse_settings(
-            r#"{"theme":"dark","docker_socket":"/tmp/my.sock"}"#,
-        )));
+        let s = migrate_for(
+            sanitize_for(
+                parse_settings(r#"{"theme":"dark","docker_socket":"/tmp/my.sock"}"#),
+                Platform::Desktop,
+            ),
+            Platform::Desktop,
+        );
         assert_eq!(s.docker_socket, "", "迁移后旧字段应清空");
         assert_eq!(s.connections.len(), 1);
         assert_eq!(s.connections[0].kind, "local");
@@ -957,8 +1011,8 @@ mod tests {
 
     #[test]
     fn migrate_ensures_local_fallback_and_valid_active_id() {
-        // 完全空配置 → 默认本地连接
-        let s = migrate(sanitize(parse_settings("{}")));
+        // 完全空配置 → 默认本地连接（Unix 桌面；Windows/Android 不注入 local 见各平台用例）
+        let s = migrate_for(sanitize_for(parse_settings("{}"), Platform::Desktop), Platform::Desktop);
         assert!(s.connections.iter().any(|c| c.kind == "local"));
         assert_eq!(s.active_connection_id, "local");
 
@@ -967,13 +1021,44 @@ mod tests {
             active_connection_id: "ghost".into(),
             ..AppSettings::default()
         };
-        let s2 = migrate(sanitize(s2));
+        let s2 = migrate_for(sanitize_for(s2, Platform::Desktop), Platform::Desktop);
         assert_eq!(s2.active_connection_id, "local");
     }
 
     #[test]
+    fn migrate_windows_does_not_inject_local() {
+        // Windows 无本机 Docker socket：不注入 local，active_id 为空
+        let s = migrate_for(AppSettings::default(), Platform::Windows);
+        assert!(!s.connections.iter().any(|c| c.kind == "local"));
+        assert_eq!(s.active_connection_id, "");
+
+        // 旧配置仅有 docker_socket：Windows 上同样不生成 local 兜底
+        let old = parse_settings(r#"{"docker_socket":"/var/run/docker.sock"}"#);
+        let s = migrate_for(old, Platform::Windows);
+        assert!(s.connections.iter().all(|c| c.kind != "local"));
+    }
+
+    #[test]
+    fn migrate_windows_active_falls_back_to_first_remote() {
+        // 迁移带入的 local 被清理后，active_id 回落首个远程连接
+        let mut s = AppSettings::default();
+        s.connections.push(ConnectionProfile::default_local());
+        s.connections.push(ConnectionProfile {
+            id: "r1".into(),
+            name: "vps".into(),
+            kind: "ssh".into(),
+            host: "root@10.0.0.5".into(),
+            ..Default::default()
+        });
+        s.active_connection_id = "local".into();
+        let s = migrate_for(sanitize_for(s, Platform::Windows), Platform::Windows);
+        assert!(s.connections.iter().all(|c| c.kind != "local"));
+        assert_eq!(s.active_connection_id, "r1");
+    }
+
+    #[test]
     fn sanitize_connection_fields_and_ids() {
-        let s = sanitize(AppSettings {
+        let s = sanitize_for(AppSettings {
             connections: vec![
                 ConnectionProfile {
                     id: String::new(),
@@ -1004,7 +1089,7 @@ mod tests {
                 },
             ],
             ..Default::default()
-        });
+        }, Platform::Desktop);
         assert_eq!(s.connections.len(), 3);
         assert_eq!(s.connections[0].kind, "local");
         assert_eq!(s.connections[0].name, "未命名连接");
@@ -1214,7 +1299,7 @@ mod tests {
             host: "root@10.0.0.5".into(),
             ..Default::default()
         };
-        let s = sanitize(AppSettings {
+        let s = sanitize_for(AppSettings {
             connections: vec![ConnectionProfile::default_local(), mk_ssh()],
             compose_projects: vec![
                 TrackedComposeProject {
@@ -1266,7 +1351,7 @@ mod tests {
                 },
             ],
             ..Default::default()
-        });
+        }, Platform::Desktop);
         assert_eq!(s.compose_projects.len(), 1);
         let t = &s.compose_projects[0];
         assert_eq!(t.name, "app");

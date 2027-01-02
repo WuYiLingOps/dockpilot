@@ -89,18 +89,22 @@ function ConnectionFooter({
 
   const connections = settings?.connections ?? [];
   const active = activeConnection(settings);
-  const ActiveIcon = KIND_ICON[active.kind] ?? House;
-  const activeName = displayConnName(active.name);
-  const statusText = info.data
-    ? t("sidebar.connStatus", {
-        name: activeName,
-        version: info.data.version,
-        running: info.data.running,
-        total: info.data.containers,
-      })
-    : info.isError
-      ? t("sidebar.dockerDisconnected")
-      : t("sidebar.dockerConnecting");
+  const ActiveIcon = active ? (KIND_ICON[active.kind] ?? House) : House;
+  const activeName = active ? displayConnName(active.name) : t("conn.noConnection");
+  // 无连接配置（Windows 等不支持本地连接的平台未配置远程连接）：
+  // 示例模式下 info.data 是示例数据，不能当"已连接"展示
+  const statusText = !active
+    ? t("conn.noConnection")
+    : info.data
+      ? t("sidebar.connStatus", {
+          name: activeName,
+          version: info.data.version,
+          running: info.data.running,
+          total: info.data.containers,
+        })
+      : info.isError
+        ? t("sidebar.dockerDisconnected")
+        : t("sidebar.dockerConnecting");
 
   // 折叠态下面板固定宽度、在图标栏上方居中弹出，避免被 56px 容器压扁
   const dropdown = open && (
@@ -115,6 +119,9 @@ function ConnectionFooter({
         )}
       >
         <div className="px-2 py-1 text-[11px] text-fg3">{t("sidebar.switchConnection")}</div>
+        {connections.length === 0 && (
+          <div className="px-2 py-1.5 text-[11px] text-fg3">{t("conn.noConnection")}</div>
+        )}
         {connections.map((c) => {
           const Icon = KIND_ICON[c.kind] ?? House;
           const isActive = c.id === settings?.active_connection_id;
@@ -175,7 +182,9 @@ function ConnectionFooter({
           data-no-drag
           onClick={() => setOpen((v) => !v)}
         >
-          {info.data ? (
+          {!active ? (
+            <span className="h-2 w-2 rounded-full bg-fg3" />
+          ) : info.data ? (
             <ActiveIcon size={16} />
           ) : (
             <span
@@ -209,7 +218,14 @@ function ConnectionFooter({
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center gap-2 rounded-btn px-1 py-1 text-left transition-colors hover:bg-hover"
       >
-        {info.data ? (
+        {!active ? (
+          <>
+            <span className="h-2 w-2 shrink-0 rounded-full bg-fg3" />
+            <span className="min-w-0 flex-1 truncate text-[12px] text-fg2">
+              {t("conn.noConnection")}
+            </span>
+          </>
+        ) : info.data ? (
           <>
             <StatusDot state="running" />
             <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-fg2" title={activeName}>
@@ -237,7 +253,7 @@ function ConnectionFooter({
         />
       </button>
       <div className="pl-4 pt-0.5 text-[11px] text-fg3">
-        {info.data
+        {active && info.data
           ? t("sidebar.dockerStats", {
               version: info.data.version,
               running: info.data.running,

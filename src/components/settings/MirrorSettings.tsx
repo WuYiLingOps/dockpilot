@@ -172,7 +172,8 @@ export function MirrorSettings() {
     (validation?.warnings.length ?? 0) > 0;
 
   if (!settings) return null;
-  const remote = activeConnection(settings).kind !== "local";
+  const active = activeConnection(settings);
+  const remote = !active || active.kind !== "local";
 
   const dirty = cfg.data != null && draft !== null && draft.trim() !== cfg.data.raw.trim();
   const canApply = dirty && !syntaxError && !validation?.errors.length && !apply.isPending;

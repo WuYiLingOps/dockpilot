@@ -7,30 +7,16 @@ import { setThemeMode, syncThemeFromSettings } from "./theme";
 import { syncLangFromSettings, t } from "./i18n";
 import type { AppSettings, ConnectionProfile } from "../types/settings";
 
-/** 与后端 AppSettings::default() 对应，仅作 query 初始化占位（真实值以后端为准） */
+/** 与后端 AppSettings::default() 对应，仅作 query 初始化占位（真实值以后端为准）；
+ *  连接列表默认为空（本地连接由后端按平台注入：仅 Unix 桌面，Windows/Android 无） */
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: "system",
   language: "system",
   docker_socket: "",
-  connections: [
-    {
-      id: "local",
-      name: "本地",
-      kind: "local",
-      socket_path: "",
-      host: "",
-      cert_path: "",
-      key_path: "",
-      key_id: "",
-  identity_id: "",
-      remote_socket: "",
-      auth: "",
-      secret_backend: "",
-    },
-  ],
+  connections: [],
   ssh_keys: [],
   ssh_identities: [],
-  active_connection_id: "local",
+  active_connection_id: "",
   containers_refresh_secs: 10,
   images_refresh_secs: 20,
   logs_default_tail: 1000,
@@ -52,14 +38,16 @@ export const DEFAULT_SETTINGS: AppSettings = {
   compose_scan_dirs: [],
 };
 
-/** 当前活跃连接配置（列表异常时回落默认本地连接） */
-export function activeConnection(settings: AppSettings | undefined): ConnectionProfile {
-  const fallback = DEFAULT_SETTINGS.connections[0];
-  if (!settings) return fallback;
+/** 当前活跃连接配置；无连接配置（Windows/Android 未配置远程连接）时返回 null，
+ *  不再伪造本地连接兜底 */
+export function activeConnection(settings: AppSettings | undefined): ConnectionProfile | null {
+  if (!settings) return null;
+  const list = settings.connections ?? [];
+  if (list.length === 0) return null;
   return (
-    settings.connections.find((c) => c.id === settings.active_connection_id) ??
-    settings.connections.find((c) => c.kind === "local") ??
-    fallback
+    list.find((c) => c.id === settings.active_connection_id) ??
+    list.find((c) => c.kind === "local") ??
+    list[0]
   );
 }
 
