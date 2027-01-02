@@ -82,7 +82,9 @@ export function StatCell({
   );
 }
 
-/** 标签键值对编辑行（与容器创建弹窗的交互一致） */
+/** 标签键值对编辑行（与容器创建弹窗的交互一致）。
+ *  flex 子项必须 min-w-0：Input 默认最小宽度为内容宽，缺 min-w-0 时值列
+ *  会被 placeholder/长值撑出小卡右缘（移动端尤为明显） */
 export function KVEditor({
   rows,
   onChange,
@@ -96,7 +98,7 @@ export function KVEditor({
       {rows.map((r, i) => (
         <div key={i} className="flex items-center gap-1.5">
           <Input
-            className="h-7 flex-1 font-mono text-[12px]"
+            className="h-7 min-w-0 flex-1 font-mono text-[12px] mobile:h-10 mobile:min-w-0 mobile:px-2 mobile:text-[12px]"
             placeholder={t("st.keyPlaceholder")}
             value={r.key}
             onChange={(e) =>
@@ -104,7 +106,7 @@ export function KVEditor({
             }
           />
           <Input
-            className="h-7 flex-1 font-mono text-[12px]"
+            className="h-7 min-w-0 flex-1 font-mono text-[12px] mobile:h-10 mobile:min-w-0 mobile:px-2 mobile:text-[12px]"
             placeholder={t("st.valuePlaceholder")}
             value={r.value}
             onChange={(e) =>
@@ -113,6 +115,7 @@ export function KVEditor({
           />
           <IconButton
             title={t("st.removeLabel")}
+            className="h-8 w-8 shrink-0 mobile:h-10 mobile:w-10"
             onClick={() => onChange(rows.filter((_, j) => j !== i))}
           >
             <X size={13} />

@@ -331,13 +331,16 @@ export function ConnectionSettings() {
 
   return (
     <section className="overflow-hidden rounded-card border border-edge bg-panel shadow-[var(--app-shadow)]">
-      <div className="flex items-center justify-between border-b border-edge/60 bg-panel2/40 px-4 py-2.5">
-        <div className="text-[13px] font-semibold text-fg">{t("conn.sectionTitle")}</div>
+      <div className="flex items-center justify-between gap-3 border-b border-edge/60 bg-panel2/40 px-4 py-2.5">
+        <div className="shrink-0 text-[13px] font-semibold text-fg">{t("conn.sectionTitle")}</div>
         {connections.map((c) =>
           c.id === activeId ? (
-            <span key="active" className="flex items-center gap-1.5 text-[11px] text-fg3">
+            <span
+              key="active"
+              className="flex min-w-0 items-center gap-1.5 text-[11px] text-fg3 mobile:text-[10.5px]"
+            >
               {t("conn.currentPrefix")}
-              <span className="max-w-40 truncate font-mono text-fg2">{c.name}</span>
+              <span className="min-w-0 truncate font-mono text-fg2">{c.name}</span>
             </span>
           ) : null,
         )}
@@ -354,75 +357,112 @@ export function ConnectionSettings() {
           const Icon = meta.icon;
           const ts = testing[c.id];
           const isActive = c.id === activeId;
+          const testBadge =
+            ts?.status === "testing" ? (
+              <Spinner className="h-3.5 w-3.5" />
+            ) : ts?.status === "ok" ? (
+              <Badge tone={ts.ms < 300 ? "ok" : ts.ms < 1000 ? "warn" : "neutral"}>
+                {ts.ms} ms{ts.version ? ` · ${ts.version}` : ""}
+              </Badge>
+            ) : ts?.status === "fail" ? (
+              <span title={ts.error || t("conn.connectFailed")}>
+                <Badge tone="err">{t("mir.unreachable")}</Badge>
+              </span>
+            ) : null;
+          const actionButtons = (
+            <>
+              <IconButton
+                small
+                title={t("reg.testConnection")}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void testRow(c);
+                }}
+              >
+                <Gauge size={13} />
+              </IconButton>
+              <IconButton
+                small
+                title={t("reg.edit")}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openDraft(c, false);
+                }}
+              >
+                <Pencil size={13} />
+              </IconButton>
+              <IconButton
+                small
+                title={isActive ? t("conn.activeNoDelete") : t("containers.actRemove")}
+                className={isActive ? "opacity-30" : "hover:bg-err/10 hover:text-err"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setConfirmDelete(c);
+                }}
+              >
+                <Trash2 size={13} />
+              </IconButton>
+            </>
+          );
           return (
             <div
               key={c.id}
               title={isActive ? t("sidebar.currentConnection") : t("conn.clickToSwitch")}
               onClick={() => !isActive && switchConn.mutate(c.id)}
-              className={`group flex items-center gap-2.5 px-4 py-2.5 transition-colors ${
-                isActive ? "bg-accent/5" : "cursor-pointer hover:bg-hover"
+              className={`group flex cursor-pointer items-center gap-2.5 px-4 py-2.5 transition-colors mobile:items-start mobile:gap-x-3 mobile:px-3.5 mobile:py-3 ${
+                isActive ? "bg-accent/5" : "hover:bg-hover"
               }`}
             >
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-ctl bg-panel2 text-fg3">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-ctl bg-panel2 text-fg3 mobile:h-9 mobile:w-9">
                 {switchConn.isPending && switchConn.variables === c.id ? (
                   <Spinner className="h-3.5 w-3.5" />
                 ) : (
                   <Icon size={14} />
                 )}
               </div>
+
+              {/* 桌面单行：图标 + 名称/地址 + 右侧徽章列 + 操作键（整体垂直居中）。
+                  移动端两行紧凑布局：行1 名称 + 当前徽章 + 测试延迟（右对齐）；
+                  行2 地址 + 操作键（贴右，不再独占一行） */}
               <div data-no-drag className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 text-[13px] text-fg">
-                  <span className="truncate">{displayConnName(c.name)}</span>
-                  {isActive && <Badge tone="accent">{t("conn.currentBadge")}</Badge>}
+                <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-fg">
+                  <span className="min-w-0 truncate">{displayConnName(c.name)}</span>
+                  <span className="hidden shrink-0 mobile:inline-flex">
+                    {isActive && <Badge tone="accent">{t("conn.currentBadge")}</Badge>}
+                  </span>
+                  <span className="ml-auto hidden shrink-0 items-center mobile:flex">
+                    {testBadge}
+                  </span>
                 </div>
-                <div className="truncate font-mono text-[11px] text-fg3" title={displayUrl(c)}>
-                  {displayUrl(c)}
+                <div className="flex min-w-0 items-center gap-2">
+                  <div
+                    className="min-w-0 flex-1 truncate font-mono text-[11px] text-fg3 mobile:whitespace-normal mobile:break-all"
+                    title={displayUrl(c)}
+                  >
+                    {displayUrl(c)}
+                  </div>
+                  <div
+                    data-no-drag
+                    className="hidden shrink-0 items-center gap-0 mobile:flex"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {actionButtons}
+                  </div>
                 </div>
               </div>
-              <Badge tone={meta.tone}>{connectionKindLabel(c.kind)}</Badge>
-              {ts?.status === "testing" && <Spinner className="h-3.5 w-3.5" />}
-              {ts?.status === "ok" && (
-                <Badge tone={ts.ms < 300 ? "ok" : ts.ms < 1000 ? "warn" : "neutral"}>
-                  {ts.ms} ms{ts.version ? ` · ${ts.version}` : ""}
-                </Badge>
-              )}
-              {ts?.status === "fail" && (
-                <span title={ts.error || t("conn.connectFailed")}>
-                  <Badge tone="err">{t("mir.unreachable")}</Badge>
-                </span>
-              )}
+
+              {/* 桌面：当前/类型/测试徽章与操作键（移动端已并入上面两行） */}
+              <span className="flex shrink-0 items-center gap-1.5 mobile:hidden">
+                {isActive && <Badge tone="accent">{t("conn.currentBadge")}</Badge>}
+                <Badge tone={meta.tone}>{connectionKindLabel(c.kind)}</Badge>
+                {testBadge}
+              </span>
               <div
                 data-no-drag
-                className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 mobile:opacity-100"
+                className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 mobile:hidden"
+                onClick={(e) => e.stopPropagation()}
               >
-                <IconButton
-                  title={t("reg.testConnection")}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void testRow(c);
-                  }}
-                >
-                  <Gauge size={13} />
-                </IconButton>
-                <IconButton
-                  title={t("reg.edit")}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openDraft(c, false);
-                  }}
-                >
-                  <Pencil size={13} />
-                </IconButton>
-                <IconButton
-                  title={isActive ? t("conn.activeNoDelete") : t("containers.actRemove")}
-                  className={isActive ? "opacity-30" : "hover:bg-err/10 hover:text-err"}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setConfirmDelete(c);
-                  }}
-                >
-                  <Trash2 size={13} />
-                </IconButton>
+                {actionButtons}
               </div>
             </div>
           );

@@ -55,15 +55,21 @@ export function Button({ variant = "ghost", className, type = "button", ...props
 export function IconButton({
   className,
   title,
+  small = false,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement>) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  /** 移动端紧凑尺寸（32px，而非默认 44px 触屏热区）：用于行内与文字并排的
+   *  次级操作键（如连接列表行的测试/编辑/删除），不改变桌面端尺寸 */
+  small?: boolean;
+}) {
   return (
     <button
       type="button"
       title={title}
       aria-label={title}
       className={cn(
-        "inline-flex h-7 w-7 items-center justify-center rounded-btn text-fg3 transition-colors duration-150 hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-40 mobile:h-11 mobile:w-11",
+        "inline-flex h-7 w-7 items-center justify-center rounded-btn text-fg3 transition-colors duration-150 hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-40",
+        small ? "mobile:h-8 mobile:w-8" : "mobile:h-11 mobile:w-11",
         className,
       )}
       {...props}
@@ -207,7 +213,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium leading-4",
+        "inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium leading-4",
         tones[tone] ?? tones.neutral,
       )}
     >
