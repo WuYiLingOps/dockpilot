@@ -5,6 +5,21 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.5] - 2027-01-02
+
+### 变更
+
+- **连接管理列表排版优化**：
+  - 桌面端：「当前」徽章从名称行移到右侧徽章簇（当前 / 类型 / 测试结果 / 操作键同处垂直居中行），修复与 SSH 徽章及操作键错位
+  - 移动端：改两行紧凑布局——行 1 名称 +「当前」徽章 + 测试延迟（右对齐）；行 2 地址 + 测试 / 编辑 / 删除键上移贴右（不再独占一行）；`Badge` 全局 `whitespace-nowrap` 修复「当前」竖排折字；`IconButton` 新增 `small` 属性（移动端 32px，默认 44px 触屏热区，桌面尺寸不变）
+
+### 修复
+
+- **SSH 密码 / 口令连接列表重测误报「不可达 / 尚未保存密码」**：`test_connection` 为不复用活跃隧道给探针 profile 的 id 加了 `__test__` 前缀，而已存密码 / 口令的存储键按 `profile.id` 派生（`ssh/{id}` / `sshkey/{id}`）——列表重测查 `ssh/__test__{id}` 查不到。修复：`ssh_client` 新增 `ensure_with_id(p, secrets, tunnel_id)` 分离隧道表键 / 本地 socket 路径与 `profile.id`，`ActiveConn` 新增 `tunnel_id` 字段，`test_connection` 只设临时 `tunnel_id` 不再改 `profile.id`
+- **Android 身份认证报「缺少 SSH 用户名，请使用 user@host」**：`connect_and_auth` 先以 `default_user()`（读 `USER`/`LOGNAME`/`USERNAME` 环境变量）做 host 解析回落，再让身份用户名覆盖；Android 无这些环境变量导致回落为空、host 不带 `user@` 时提前报错。修复：回落用户名优先取身份用户名（`identity.username` 非空时作为 `fallback_user`）
+- **移动端创建卷 / 创建网络标签行溢出**：`KVEditor` 键值输入框缺 `min-w-0` 被 placeholder / 长值撑出小卡右缘；补 `min-w-0`、移动端输入框 40px 高与紧凑内边距、删除键 40px 热区
+- **版本号同步**：package.json / Cargo.toml / tauri.conf.json / 锁文件同步至 2.0.5，Android versionCode 递增为 2000005
+
 ## [2.0.4] - 2027-01-02
 
 ### 新增
