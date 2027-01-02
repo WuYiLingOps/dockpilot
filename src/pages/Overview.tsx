@@ -846,10 +846,11 @@ export function Overview({
               aria-label={t("overview.details")}
               className="mobile-pressable flex h-16 w-16 shrink-0 items-center justify-center rounded-full active:opacity-85"
             >
+              {/* 源图四周留白多：放大裁切让船体撑满圆形视窗（视觉尺寸不变、主体更饱满） */}
               <img
                 src="/app-icon.png"
                 alt=""
-                className="h-16 w-16 rounded-full object-cover"
+                className="h-16 w-16 scale-[1.28] rounded-full object-cover"
                 draggable={false}
               />
             </button>

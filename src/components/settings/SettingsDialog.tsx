@@ -301,7 +301,7 @@ function AboutCard() {
           src={appIcon}
           alt={t("about.appIconAlt")}
           draggable={false}
-          className="h-14 w-14 rounded-xl shadow-[var(--app-shadow)]"
+          className="h-14 w-14 scale-[1.22] rounded-xl shadow-[var(--app-shadow)]"
         />
         <div className="min-w-0">
           <div className="text-[22px] font-bold leading-6 text-fg">DockPilot</div>
