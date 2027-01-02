@@ -1217,6 +1217,7 @@ export const zh = {
   "conn.clickToSwitch": "点击切换到此连接",
   "conn.currentBadge": "当前",
   "conn.activeNoDelete": "当前连接不可删除",
+  "conn.noConnection": "未配置连接",
   "conn.listHint":
     "点击列表项切换连接，切换后自动刷新数据；远程连接失败时可在列表重试或修改配置",
   "conn.addConnection": "添加连接",

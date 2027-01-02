@@ -1288,6 +1288,7 @@ export const en: Record<MsgKey, string> = {
   "conn.clickToSwitch": "Click to switch to this connection",
   "conn.currentBadge": "Current",
   "conn.activeNoDelete": "The active connection cannot be deleted",
+  "conn.noConnection": "No connection configured",
   "conn.listHint":
     "Click a row to switch connections — data refreshes automatically; if a remote connection fails, retry or edit it here",
   "conn.addConnection": "Add connection",
