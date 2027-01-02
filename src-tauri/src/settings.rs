@@ -303,10 +303,7 @@ pub fn migrate(s: AppSettings) -> AppSettings {
 pub fn migrate_for(mut s: AppSettings, platform: Platform) -> AppSettings {
     // 旧 docker_socket 字段的 local 迁移与 local 兜底仅支持本地连接的平台
     // （Android / Windows 无 local 连接，该字段直接随下方 clear() 丢弃）
-    if platform.supports_local()
-        && s.connections.is_empty()
-        && !s.docker_socket.trim().is_empty()
-    {
+    if platform.supports_local() && s.connections.is_empty() && !s.docker_socket.trim().is_empty() {
         s.connections.push(ConnectionProfile {
             socket_path: s.docker_socket.trim().to_string(),
             ..ConnectionProfile::default_local()
@@ -1012,7 +1009,10 @@ mod tests {
     #[test]
     fn migrate_ensures_local_fallback_and_valid_active_id() {
         // 完全空配置 → 默认本地连接（Unix 桌面；Windows/Android 不注入 local 见各平台用例）
-        let s = migrate_for(sanitize_for(parse_settings("{}"), Platform::Desktop), Platform::Desktop);
+        let s = migrate_for(
+            sanitize_for(parse_settings("{}"), Platform::Desktop),
+            Platform::Desktop,
+        );
         assert!(s.connections.iter().any(|c| c.kind == "local"));
         assert_eq!(s.active_connection_id, "local");
 
@@ -1058,38 +1058,41 @@ mod tests {
 
     #[test]
     fn sanitize_connection_fields_and_ids() {
-        let s = sanitize_for(AppSettings {
-            connections: vec![
-                ConnectionProfile {
-                    id: String::new(),
-                    name: "  ".into(),
-                    kind: "unknown".into(),
-                    ..Default::default()
-                },
-                ConnectionProfile {
-                    id: "dup".into(),
-                    name: "a".into(),
-                    kind: "tcp".into(),
-                    host: "tcp://10.0.0.5".into(),
-                    ..Default::default()
-                },
-                ConnectionProfile {
-                    id: "dup".into(),
-                    name: "b".into(),
-                    kind: "tls".into(),
-                    host: "https://10.0.0.5".into(),
-                    ..Default::default()
-                },
-                // 缺 host 的远程连接应被丢弃
-                ConnectionProfile {
-                    id: "dead".into(),
-                    name: "c".into(),
-                    kind: "ssh".into(),
-                    ..Default::default()
-                },
-            ],
-            ..Default::default()
-        }, Platform::Desktop);
+        let s = sanitize_for(
+            AppSettings {
+                connections: vec![
+                    ConnectionProfile {
+                        id: String::new(),
+                        name: "  ".into(),
+                        kind: "unknown".into(),
+                        ..Default::default()
+                    },
+                    ConnectionProfile {
+                        id: "dup".into(),
+                        name: "a".into(),
+                        kind: "tcp".into(),
+                        host: "tcp://10.0.0.5".into(),
+                        ..Default::default()
+                    },
+                    ConnectionProfile {
+                        id: "dup".into(),
+                        name: "b".into(),
+                        kind: "tls".into(),
+                        host: "https://10.0.0.5".into(),
+                        ..Default::default()
+                    },
+                    // 缺 host 的远程连接应被丢弃
+                    ConnectionProfile {
+                        id: "dead".into(),
+                        name: "c".into(),
+                        kind: "ssh".into(),
+                        ..Default::default()
+                    },
+                ],
+                ..Default::default()
+            },
+            Platform::Desktop,
+        );
         assert_eq!(s.connections.len(), 3);
         assert_eq!(s.connections[0].kind, "local");
         assert_eq!(s.connections[0].name, "未命名连接");
@@ -1299,59 +1302,62 @@ mod tests {
             host: "root@10.0.0.5".into(),
             ..Default::default()
         };
-        let s = sanitize_for(AppSettings {
-            connections: vec![ConnectionProfile::default_local(), mk_ssh()],
-            compose_projects: vec![
-                TrackedComposeProject {
-                    connection_id: "local".into(),
-                    name: "  app ".into(),
-                    working_dir: " /tmp/app ".into(),
-                    config_files: vec![" /tmp/app/compose.yaml ".into(), String::new()],
-                    source: "weird".into(),
-                    ..Default::default()
-                },
-                // 缺配置文件 → 丢弃
-                TrackedComposeProject {
-                    connection_id: "local".into(),
-                    name: "no-files".into(),
-                    ..Default::default()
-                },
-                // 所属连接已删除 → 丢弃
-                TrackedComposeProject {
-                    connection_id: "ghost".into(),
-                    name: "orphan".into(),
-                    config_files: vec!["/x/compose.yaml".into()],
-                    ..Default::default()
-                },
-                // 同连接同名重复 → 保留首个
-                TrackedComposeProject {
-                    connection_id: "local".into(),
-                    name: "app".into(),
-                    config_files: vec!["/y/compose.yaml".into()],
-                    ..Default::default()
-                },
-            ],
-            compose_scan_dirs: vec![
-                ComposeScanDir {
-                    connection_id: "local".into(),
-                    path: " /tmp/stacks/ ".into(),
-                    ..Default::default()
-                },
-                // 归一化后与上一条重复 → 丢弃
-                ComposeScanDir {
-                    connection_id: "local".into(),
-                    path: "/tmp/stacks".into(),
-                    ..Default::default()
-                },
-                // 所属连接已删除 → 丢弃
-                ComposeScanDir {
-                    connection_id: "ghost".into(),
-                    path: "/x".into(),
-                    ..Default::default()
-                },
-            ],
-            ..Default::default()
-        }, Platform::Desktop);
+        let s = sanitize_for(
+            AppSettings {
+                connections: vec![ConnectionProfile::default_local(), mk_ssh()],
+                compose_projects: vec![
+                    TrackedComposeProject {
+                        connection_id: "local".into(),
+                        name: "  app ".into(),
+                        working_dir: " /tmp/app ".into(),
+                        config_files: vec![" /tmp/app/compose.yaml ".into(), String::new()],
+                        source: "weird".into(),
+                        ..Default::default()
+                    },
+                    // 缺配置文件 → 丢弃
+                    TrackedComposeProject {
+                        connection_id: "local".into(),
+                        name: "no-files".into(),
+                        ..Default::default()
+                    },
+                    // 所属连接已删除 → 丢弃
+                    TrackedComposeProject {
+                        connection_id: "ghost".into(),
+                        name: "orphan".into(),
+                        config_files: vec!["/x/compose.yaml".into()],
+                        ..Default::default()
+                    },
+                    // 同连接同名重复 → 保留首个
+                    TrackedComposeProject {
+                        connection_id: "local".into(),
+                        name: "app".into(),
+                        config_files: vec!["/y/compose.yaml".into()],
+                        ..Default::default()
+                    },
+                ],
+                compose_scan_dirs: vec![
+                    ComposeScanDir {
+                        connection_id: "local".into(),
+                        path: " /tmp/stacks/ ".into(),
+                        ..Default::default()
+                    },
+                    // 归一化后与上一条重复 → 丢弃
+                    ComposeScanDir {
+                        connection_id: "local".into(),
+                        path: "/tmp/stacks".into(),
+                        ..Default::default()
+                    },
+                    // 所属连接已删除 → 丢弃
+                    ComposeScanDir {
+                        connection_id: "ghost".into(),
+                        path: "/x".into(),
+                        ..Default::default()
+                    },
+                ],
+                ..Default::default()
+            },
+            Platform::Desktop,
+        );
         assert_eq!(s.compose_projects.len(), 1);
         let t = &s.compose_projects[0];
         assert_eq!(t.name, "app");
